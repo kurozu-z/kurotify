@@ -4,34 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — Kurotify</title>
-  <meta name="description" content="Privacy Policy for Kurotify desktop application and Discord Rich Presence integration (App ID 1587763729053782019) by Kurozu (Kurozu Heavy).">
-  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="description" content="Privacy Policy for Kurotify desktop application and Discord Rich Presence integration by Kurozu (Kurozu Heavy).">
+  <link rel="icon" type="image/webp" href="media/icon.webp">
   <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
 </head>
-<body class="lang-en">
-  <div class="wrap">
-    <header class="topbar">
-      <a class="brand" href="index.html">
-        <img src="logo.png" alt="Kurotify">
-        <span>Kurotify</span>
-      </a>
-      <nav class="nav">
-        <a href="index.html"><span data-lang="en">Overview</span><span data-lang="ru">Обзор</span></a>
-        <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия</span></a>
-        <a href="privacy.html" class="active"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Приватность</span></a>
-        <a href="https://github.com/kurozu-z/kurotify" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
-        <button type="button" id="btn-ru" onclick="setLang('ru')">RU</button>
-      </div>
-    </header>
-
-    <main class="glass-card doc">
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="index.html"><img src="media/icon.webp" alt="" width="38" height="38">Kurotify</a>
+    <nav id="navigation">
+      <a href="index.html"><span data-lang="en">Overview</span><span data-lang="ru">Обзор</span></a>
+      <a href="terms.html"><span data-lang="en">Terms</span><span data-lang="ru">Условия</span></a>
+      <a href="privacy.html" aria-current="page"><span data-lang="en">Privacy</span><span data-lang="ru">Приватность</span></a>
+    </nav>
+    <div class="actions">
+      <button type="button" class="language" aria-label="Switch language / Сменить язык"><svg aria-hidden="true" class="icon globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg><span data-lang="en">EN</span><span data-lang="ru">RU</span></button>
+      <a class="github" href="https://github.com/kurozu-z/kurotify" aria-label="GitHub · Kurotify"><svg aria-hidden="true" class="icon github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.57.11.78-.25.78-.55v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.15.09 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.56-.29-5.24-1.28-5.24-5.69a4.45 4.45 0 0 1 1.18-3.09c-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.12 3.05a4.44 4.44 0 0 1 1.18 3.09c0 4.42-2.7 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.14c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="menu-toggle" aria-controls="navigation" aria-expanded="false" aria-label="Menu / Меню"><svg aria-hidden="true" class="icon menu" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="doc wrap">
       <!-- ENGLISH VERSION -->
       <article data-lang="en">
         <div class="doc-header">
-          <div class="badge">Privacy · Zero Telemetry · Discord App ID 1587763729053782019</div>
+          <div class="badge">Privacy · Zero Telemetry</div>
           <h1>Privacy Policy</h1>
           <div class="meta">
             <span><strong>Effective Date:</strong> December 30, 2026</span>
@@ -45,7 +41,7 @@
         </div>
 
         <h2>1. Overview</h2>
-        <p>This Privacy Policy explains how <strong>Kurotify</strong>, developed by <strong>Kurozu (Kurozu Heavy)</strong>, handles data on your device and when interacting with external services, including Discord Rich Presence (Application ID <code>1587763729053782019</code>).</p>
+        <p>This Privacy Policy explains how <strong>Kurotify</strong>, developed by <strong>Kurozu (Kurozu Heavy)</strong>, handles data on your device and when interacting with external services, including Discord Rich Presence.</p>
         <ul>
           <li>No telemetry, analytics, advertising SDKs, or remote crash-reporting services are embedded in Kurotify.</li>
           <li>Kurozu Heavy operates <strong>no backend servers</strong> that collect user accounts, credentials, Discord profiles, or listening history.</li>
@@ -66,7 +62,7 @@
           <li><strong>Local diagnostic log (<code>connect.log</code>):</strong> Rotating log capped at 64 KiB for troubleshooting; excludes tokens, device IDs, and track names, and is never uploaded automatically.</li>
         </ul>
 
-        <h2>3. Discord Rich Presence (App ID <code>1587763729053782019</code>)</h2>
+        <h2>3. Discord Rich Presence</h2>
         <p>When you opt in via <strong>Settings → Discord Rich Presence → Share listening activity</strong>:</p>
         <ul>
           <li>Kurotify connects <strong>strictly locally</strong> over OS IPC (Windows Named Pipes / Unix domain sockets) to your running Discord desktop app.</li>
@@ -136,7 +132,7 @@
       <!-- RUSSIAN VERSION -->
       <article data-lang="ru">
         <div class="doc-header">
-          <div class="badge">Приватность · Без телеметрии · Discord App ID 1587763729053782019</div>
+          <div class="badge">Приватность · Без телеметрии</div>
           <h1>Политика конфиденциальности</h1>
           <div class="meta">
             <span><strong>Дата вступления в силу:</strong> 30 декабря 2026 г.</span>
@@ -150,7 +146,7 @@
         </div>
 
         <h2>1. Общие положения</h2>
-        <p>Настоящая Политика конфиденциальности описывает, как <strong>Kurotify</strong> от <strong>Kurozu (Kurozu Heavy)</strong> обрабатывает данные на вашем устройстве и при работе со сторонними сервисами, включая Discord Rich Presence (ID приложения <code>1587763729053782019</code>).</p>
+        <p>Настоящая Политика конфиденциальности описывает, как <strong>Kurotify</strong> от <strong>Kurozu (Kurozu Heavy)</strong> обрабатывает данные на вашем устройстве и при работе со сторонними сервисами, включая Discord Rich Presence.</p>
         <ul>
           <li>В Kurotify нет телеметрии, рекламных SDK, аналитики и автоматической отправки краш-репортов.</li>
           <li>Kurozu Heavy не содержит серверов, собирающих токены, историю прослушиваний, профили Discord или локальные файлы.</li>
@@ -170,7 +166,7 @@
           <li><strong>Локальный лог (<code>connect.log</code>):</strong> кольцевой лог до 64 КБ для диагностики; не содержит токенов, ID устройств и названий треков и никогда не отправляется автоматически.</li>
         </ul>
 
-        <h2>3. Discord Rich Presence (App ID <code>1587763729053782019</code>)</h2>
+        <h2>3. Discord Rich Presence</h2>
         <p>При включении <strong>Настройки → Discord Rich Presence → Показывать активность</strong>:</p>
         <ul>
           <li>Kurotify подключается <strong>исключительно локально</strong> по системному IPC (Named Pipes в Windows / Unix-сокеты в Linux и macOS) к вашему десктопному Discord.</li>
@@ -229,33 +225,15 @@
         </ul>
       </article>
     </main>
-
-    <footer>
-      <div>© 2026 Kurozu (Kurozu Heavy) · <a href="https://github.com/kurozu-z/kurotify/blob/main/PRIVACY.md">Markdown Source</a></div>
-      <div class="links">
-        <a href="index.html">Overview</a>
-        <a href="terms.html">Terms of Service</a>
-        <a href="https://github.com/kurozu-z/kurotify">GitHub</a>
-      </div>
-    </footer>
-  </div>
-
-  <script>
-    function setLang(lang) {
-      document.body.className = 'lang-' + lang;
-      document.documentElement.lang = lang;
-      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
-      try { localStorage.setItem('kurotify-docs-lang', lang); } catch (_) {}
-    }
-    (function () {
-      var q = new URLSearchParams(location.search).get('lang');
-      if (q === 'ru' || q === 'en') { setLang(q); return; }
-      try {
-        var saved = localStorage.getItem('kurotify-docs-lang');
-        if (saved === 'ru') setLang('ru');
-      } catch (_) {}
-    })();
-  </script>
+  <footer class="wrap">
+    <div><a class="brand" href="index.html"><img src="media/icon.webp" alt="" width="38" height="38">Kurotify</a>
+      <p>© 2026 Kurozu Heavy<br><span data-lang="en">Independent project. No affiliation with Spotify AB or Discord Inc.</span><span data-lang="ru">Независимый проект. Не связан со Spotify AB или Discord Inc.</span></p>
+    </div>
+    <div class="links">
+      <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия использования</span></a>
+      <a href="privacy.html"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Конфиденциальность</span></a>
+      <a href="https://github.com/kurozu-z/kurotify/blob/main/PRIVACY.md">Markdown <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </footer>
 </body>
 </html>

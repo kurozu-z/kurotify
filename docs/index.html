@@ -1,103 +1,213 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-motion-preview>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kurotify — Native Rust Spotify Client</title>
-  <meta name="description" content="Kurotify — Independent native Rust desktop Spotify client with Liquid Glass UI for Windows, Linux, and macOS by Kurozu (Kurozu Heavy).">
-  <link rel="icon" type="image/png" href="logo.png">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kurotify — Spotify desktop client for Windows, macOS and Linux</title>
+  <meta name="description" content="Explore Kurotify, an independent open-source Spotify desktop client built in Rust. See synced lyrics, tune the equalizer and download it for Windows, macOS or Linux.">
+  <meta name="theme-color" content="#0e0e11">
+  <meta property="og:image" content="https://kurozu-z.github.io/kurotify/screenshots/details.png">
+  <link rel="icon" type="image/webp" href="media/icon.webp">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="motion.css">
+  <script src="site.js" defer></script>
+  <script src="motion.js" defer></script>
 </head>
-<body class="lang-en">
-  <div class="wrap">
-    <header class="topbar">
-      <a class="brand" href="index.html">
-        <img src="logo.png" alt="Kurotify">
-        <span>Kurotify</span>
-      </a>
-      <nav class="nav">
-        <a href="index.html" class="active"><span data-lang="en">Overview</span><span data-lang="ru">Обзор</span></a>
-        <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия</span></a>
-        <a href="privacy.html"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Приватность</span></a>
-        <a href="https://github.com/kurozu-z/kurotify" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-      <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
-        <button type="button" id="btn-ru" onclick="setLang('ru')">RU</button>
-      </div>
-    </header>
-
-    <main class="glass-card hero">
-      <img class="hero-logo" src="logo.png" alt="Kurotify Logo">
-      <h1>Kurotify</h1>
-      <p class="tagline" data-lang="en">
-        Spotify, native &amp; Liquid Glass. An independent desktop client written in Rust for Windows, Linux, and macOS.
-      </p>
-      <p class="tagline" data-lang="ru">
-        Spotify — нативный и в стиле Liquid Glass. Независимый десктопный клиент на Rust для Windows, Linux и macOS.
-      </p>
-
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/kurozu-z/kurotify/releases/latest">
-          <span data-lang="en">Download Latest Release</span>
-          <span data-lang="ru">Скачать последний релиз</span>
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/kurozu-z/kurotify">
-          <span data-lang="en">View on GitHub</span>
-          <span data-lang="ru">Открыть на GitHub</span>
-        </a>
-      </div>
-
-      <div class="grid-2">
-        <div class="mini-card">
-          <h3><span data-lang="en">Zero Telemetry · Local-First</span><span data-lang="ru">Без телеметрии · Локально</span></h3>
-          <p data-lang="en">Credentials are encrypted locally on your device. No analytics, tracking, or Kurozu Heavy backend servers.</p>
-          <p data-lang="ru">Токены шифруются локально на вашем устройстве. Никакой аналитики, трекинга или внешних серверов Kurozu Heavy.</p>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="index.html"><img src="media/icon.webp" alt="" width="38" height="38">Kurotify</a>
+    <nav id="navigation">
+      <a href="#tour"><span data-lang="en">Interface</span><span data-lang="ru">Интерфейс</span></a>
+      <a href="#automix">AutoMix</a>
+      <a href="#features"><span data-lang="en">Features</span><span data-lang="ru">Возможности</span></a>
+      <a href="#download"><span data-lang="en">Download</span><span data-lang="ru">Скачать</span></a>
+    </nav>
+    <div class="actions">
+      <button type="button" class="language" aria-label="Switch language / Сменить язык"><svg aria-hidden="true" class="icon globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg><span data-lang="en">EN</span><span data-lang="ru">RU</span></button>
+      <a class="github" href="https://github.com/kurozu-z/kurotify" aria-label="GitHub · Kurotify"><svg aria-hidden="true" class="icon github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.57.11.78-.25.78-.55v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.15.09 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.56-.29-5.24-1.28-5.24-5.69a4.45 4.45 0 0 1 1.18-3.09c-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.12 3.05a4.44 4.44 0 0 1 1.18 3.09c0 4.42-2.7 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.14c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .7Z"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="menu-toggle" aria-controls="navigation" aria-expanded="false" aria-label="Menu / Меню"><svg aria-hidden="true" class="icon menu" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></svg><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="coast" aria-hidden="true"></div>
+      <div class="hero-inner wrap">
+        <div class="intro">
+          <a class="release" href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.2"><b>v0.2.2</b><span data-lang="en">Release notes</span><span data-lang="ru">Что нового</span><svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <h1>Kurotify</h1>
+          <p><span data-lang="en">A Spotify desktop player with line-by-line translations, automatic mixing and EQ that adapts to each track</span><span data-lang="ru">Клиент Spotify для компьютера. Переводит песни построчно, сводит треки и настраивает звук под жанр.</span></p>
+          <div class="cta">
+            <a class="primary" id="primary" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64-Setup.exe"><svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg><span data-lang="en">Download for Windows</span><span data-lang="ru">Скачать для Windows</span></a>
+            <a href="#download" class="secondary"><span data-lang="en">Other platforms</span><span data-lang="ru">Другие ОС</span><svg aria-hidden="true" class="icon chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+          </div>
         </div>
-        <div class="mini-card">
-          <h3><span data-lang="en">Discord Rich Presence</span><span data-lang="ru">Discord Rich Presence</span></h3>
-          <p data-lang="en">Official Discord App ID <code>1587763729053782019</code> using local desktop IPC only — no Discord login or bot tokens.</p>
-          <p data-lang="ru">Официальное приложение Discord <code>1587763729053782019</code> по локальному IPC — без входа в Discord и токенов бота.</p>
-        </div>
-        <div class="mini-card">
-          <h3><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия использования</span></h3>
-          <p data-lang="en">Read the legal terms governing Kurotify and its Discord Rich Presence integration. <a href="terms.html">Open Terms →</a></p>
-          <p data-lang="ru">Правила использования Kurotify и интеграции Discord Rich Presence. <a href="terms.html">Открыть условия →</a></p>
-        </div>
-        <div class="mini-card">
-          <h3><span data-lang="en">Privacy Policy</span><span data-lang="ru">Политика конфиденциальности</span></h3>
-          <p data-lang="en">Full transparency on local storage, encryption, and third-party API connections. <a href="privacy.html">Open Policy →</a></p>
-          <p data-lang="ru">Подробно о локальном хранении, шифровании и прямых запросах к API. <a href="privacy.html">Открыть политику →</a></p>
+        <div class="turntable">
+          <div class="record" aria-hidden="true"><div class="label"></div></div>
+          <div class="sleeve" aria-hidden="true">
+            <img src="media/tidal-bloom.webp" width="900" height="900" fetchpriority="high" alt="">
+            <span>Tidal Bloom</span>
+          </div>
+          <div class="player">
+            <audio preload="none" src="media/tidal-bloom.mp3"></audio>
+            <button class="toggle" aria-label="Play / Воспроизвести"><svg aria-hidden="true" class="icon play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8c0-1.7 1.3-2.3 2.7-1.5l12 7.2c1.3.8 1.3 2.2 0 3l-12 7.2C7.3 21.5 6 20.9 6 19.2Z"/></svg><svg aria-hidden="true" class="icon pause" viewBox="0 0 24 24"><path stroke-width="4.6" d="M8 5.5v13M16 5.5v13"/></svg></button>
+            <div class="track"><strong>Tidal Bloom</strong><small><span data-lang="en">Demo track</span><span data-lang="ru">Демотрек</span></small></div>
+            <div class="waveform">
+              <input type="range" min="0" max="30" step="0.1" value="0" aria-label="Seek / Перемотка">
+            </div>
+            <time>0:30</time>
+            <button class="speaker" aria-label="Mute / Отключить звук" aria-pressed="false"><svg aria-hidden="true" class="icon volume" viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><svg aria-hidden="true" class="icon mute" viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5zM16 9l6 6m0-6-6 6"/></svg></button>
+            <span class="audio-error" role="status"></span>
+          </div>
         </div>
       </div>
-    </main>
-
-    <footer>
-      <div>© 2026 Kurozu (Kurozu Heavy). Independent project, not affiliated with Spotify AB or Discord Inc.</div>
-      <div class="links">
-        <a href="terms.html">Terms of Service</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="https://github.com/kurozu-z/kurotify">GitHub</a>
+    </section>
+    <section class="tour wrap" id="tour">
+      <h2 class="sr"><span data-lang="en">Explore the interface</span><span data-lang="ru">Интерфейс Kurotify</span></h2>
+      <div class="switches" role="group" aria-label="Screenshots / Скриншоты">
+        <button aria-pressed="true" data-shot="home" data-en="Your library, playlists and recommendations" data-ru="Медиатека, плейлисты и рекомендации"><svg aria-hidden="true" class="icon home" viewBox="0 0 24 24"><path d="M3 10 12 2l9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-lang="en">Home</span><span data-lang="ru">Главная</span></button>
+        <button aria-pressed="false" data-shot="details" data-en="Track details with a vertical Canvas cover" data-ru="Вертикальная обложка Canvas в деталях трека"><svg aria-hidden="true" class="icon canvas" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8 6 4-6 4z"/></svg><span data-lang="en">Canvas</span><span data-lang="ru">Canvas</span></button>
+        <button aria-pressed="false" data-shot="lyrics" data-en="Synced lyrics with album art" data-ru="Синхронный текст с обложкой альбома"><svg aria-hidden="true" class="icon lyrics" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg><span data-lang="en">Lyrics</span><span data-lang="ru">Тексты</span></button>
+        <button aria-pressed="false" data-shot="manual-eq" data-en="Manual equalizer in Settings" data-ru="Ручной эквалайзер в настройках"><svg aria-hidden="true" class="icon sound" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-15v12m4.5-8v4"/></svg><span data-lang="en">Equalizer</span><span data-lang="ru">Эквалайзер</span></button>
+        <button aria-pressed="false" data-shot="appearance" data-en="Liquid Glass appearance controls" data-ru="Настройки внешнего вида Liquid Glass"><svg aria-hidden="true" class="icon sliders" viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></svg><span data-lang="en">Appearance</span><span data-lang="ru">Оформление</span></button>
       </div>
-    </footer>
-  </div>
-
-  <script>
-    function setLang(lang) {
-      document.body.className = 'lang-' + lang;
-      document.documentElement.lang = lang;
-      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
-      try { localStorage.setItem('kurotify-docs-lang', lang); } catch (_) {}
-    }
-    (function () {
-      var q = new URLSearchParams(location.search).get('lang');
-      if (q === 'ru' || q === 'en') { setLang(q); return; }
-      try {
-        var saved = localStorage.getItem('kurotify-docs-lang');
-        if (saved === 'ru') setLang('ru');
-      } catch (_) {}
-    })();
-  </script>
+      <button class="screen" aria-haspopup="dialog">
+        <img src="screenshots/home.png" width="1188" height="816" alt="Your library, playlists and recommendations">
+        <span class="enlarge"><span class="shot-caption" aria-hidden="true"></span><svg aria-hidden="true" class="icon expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5m13 5h5v-5"/></svg><span class="zoom-label" data-lang="en">Enlarge</span><span class="zoom-label" data-lang="ru">Увеличить</span></span>
+      </button>
+      <p role="status" class="image-error"></p>
+      <dialog aria-label="Kurotify">
+        <button class="dismiss" aria-label="Close / Закрыть"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+        <div class="zoom-frame"><img alt=""></div>
+      </dialog>
+    </section>
+    <section id="automix" class="mix wrap">
+      <div class="mix-title">
+        <h2><svg class="mix-mark" viewBox="0 0 56 40" aria-hidden="true">
+          <path d="M3 10H12C25 10 29 30 44 30H52"/><path d="M3 30H12C25 30 29 10 44 10H52"/>
+        </svg>AutoMix</h2>
+        <p><span data-lang="en">AutoMix trims the silence between songs. It compares tempo, key, intros and outros to choose one of five transitions.</span><span data-lang="ru">AutoMix сокращает паузы между треками. Плеер сравнивает темп и тональности, анализирует концовку и вступление и выбирает один из пяти переходов.</span></p>
+      </div>
+      <div class="mix-stage">
+        <div class="deck deck-a">
+          <div class="art"><img alt="" width="307" height="307" src="media/saltwater.jpg"></div>
+          <strong>Saltwater</strong><small>118 BPM · 6A</small>
+        </div>
+        <div class="blend">
+          <div class="meter" aria-hidden="true">
+            <canvas width="1200" height="400"></canvas>
+            <span class="needle"></span>
+          </div>
+          <input type="range" min="0" max="1000" step="1" value="400" aria-label="AutoMix · Transition position / Позиция перехода">
+          <div class="mix-caption">
+            <span><span data-lang="en">Visual preview</span><span data-lang="ru">Схема перехода</span></span>
+            <button class="replay" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg><span data-lang="en">Replay</span><span data-lang="ru">Повторить</span>
+            </button>
+          </div>
+        </div>
+        <div class="deck deck-b">
+          <div class="art"><img alt="" width="307" height="307" src="media/afterglow.jpg"></div>
+          <strong>Afterglow</strong><small>120 BPM · 7A</small>
+        </div>
+      </div>
+      <div class="mix-options" role="group" aria-label="AutoMix · Transition examples / Примеры переходов">
+        <button type="button" aria-pressed="true">Harmonic Blend</button>
+        <button type="button" aria-pressed="false">Beat Sync</button>
+        <button type="button" aria-pressed="false">Key Safe Sync</button>
+        <button type="button" aria-pressed="false">Echo Wash</button>
+        <button type="button" aria-pressed="false">Reverb Dissolve</button>
+      </div>
+      <div class="mix-note" aria-live="polite">
+        <p><span data-lang="en">Compatible keys let the two melodies overlap for a long, smooth blend</span><span data-lang="ru">Если тональности близки, AutoMix дольше держит обе мелодии в миксе</span></p>
+        <p hidden><span data-lang="en">The beats line up and the bass passes from one track to the next</span><span data-lang="ru">AutoMix совмещает удары и плавно меняет бас одного трека на бас другого</span></p>
+        <p hidden><span data-lang="en">A short filter sweep and reverb keep clashing melodies apart</span><span data-lang="ru">Если тональности не сочетаются, AutoMix разделяет мелодии фильтром и короткой реверберацией</span></p>
+        <p hidden><span data-lang="en">When the tempos differ, an echo carries the last beat into the next track</span><span data-lang="ru">При разном темпе эхо последнего удара переходит во вступление следующего трека</span></p>
+        <p hidden><span data-lang="en">For music without a steady beat, the last notes fade into the next intro</span><span data-lang="ru">Если ритм свободный, последние ноты затихают в реверберации перед новым вступлением</span></p>
+      </div>
+    </section>
+    <section class="tuning wrap" id="features">
+      <div class="explanation">
+        <div class="eyebrow">AutoGenre EQ</div>
+        <h2><span data-lang="en">EQ for each track</span><span data-lang="ru">Звук под каждый трек</span></h2>
+        <p><span data-lang="en">In Settings → Equalizer, you can fine-tune 6 or 12 bands by hand.</span><span data-lang="ru">В разделе «Настройки → Эквалайзер» можно вручную настроить 6 или 12 полос.</span></p>
+        <p><span data-lang="en">Turn on AutoGenre EQ in Audio Enhancer. When Kurotify recognises the next track’s genre, it adjusts the EQ while keeping your settings intact.</span><span data-lang="ru">Включите AutoGenre EQ в Audio Enhancer. Плеер подстроит звук под жанр каждого трека и сохранит ваши базовые настройки.</span></p>
+        <div class="examples">
+          <button class="text-link" data-zoom="manual-eq" aria-haspopup="dialog"><span data-lang="en">Equalizer</span><span data-lang="ru">Эквалайзер</span><svg aria-hidden="true" class="icon expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5m13 5h5v-5"/></svg></button>
+          <button class="text-link" data-zoom="auto-eq" aria-haspopup="dialog"><span data-lang="en">Audio Enhancer</span><span data-lang="ru">Audio Enhancer</span><svg aria-hidden="true" class="icon expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5m13 5h5v-5"/></svg></button>
+        </div>
+      </div>
+      <figure class="chart" hidden>
+        <figcaption><span data-lang="en">EQ adjustment by frequency, dB</span><span data-lang="ru">Поправка по частотам, дБ</span></figcaption>
+        <svg class="plot" viewBox="0 0 540 228" aria-hidden="true">
+          <path class="grid" d="M52 24H522M52 192H522"/>
+          <path class="zero" d="M52 108H522"/>
+          <g class="scale" text-anchor="end">
+            <text x="38" y="28">+1.5</text><text x="38" y="112">0</text><text x="38" y="196">−1.5</text>
+          </g>
+          <g text-anchor="middle" class="ticks"></g>
+          <path class="area"/>
+          <path class="curve" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <g class="knots"></g>
+        </svg>
+        <div role="group" class="genres" aria-label="Genre / Жанр">
+          <button aria-pressed="true" data-genre="bass"><span data-lang="en">Electronic</span><span data-lang="ru">Электроника</span></button>
+          <button aria-pressed="false" data-genre="rock"><span data-lang="en">Rock</span><span data-lang="ru">Рок</span></button>
+          <button aria-pressed="false" data-genre="pop"><span data-lang="en">Pop</span><span data-lang="ru">Поп</span></button>
+          <button aria-pressed="false" data-genre="jazz"><span data-lang="en">Jazz</span><span data-lang="ru">Джаз</span></button>
+          <button aria-pressed="false" data-genre="voice"><span data-lang="en">Podcast</span><span data-lang="ru">Подкаст</span></button>
+        </div>
+        <output class="gain"></output>
+      </figure>
+    </section>
+    <section class="features wrap">
+      <div>
+        <h2><span data-lang="en">More features</span><span data-lang="ru">Другие возможности</span></h2>
+        <p><span data-lang="en">Built in Rust for Spotify Free and Premium</span><span data-lang="ru">Клиент на Rust для Spotify Free и Premium</span></p>
+        <a class="more" href="https://github.com/kurozu-z/kurotify#readme"><span data-lang="en">Documentation</span><span data-lang="ru">Документация</span> <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div class="questions">
+        <details open>
+          <summary><span data-lang="en">Synced lyrics and translation</span><span data-lang="ru">Тексты и перевод песен</span><svg aria-hidden="true" class="icon plus" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></svg></summary>
+          <p><span data-lang="en">Open Spicy Lyrics and choose a translation provider and language. Show translated lines below the original or in its place.</span><span data-lang="ru">В Spicy Lyrics выберите язык и сервис перевода. Перевод можно читать под каждой строкой или вместо оригинала.</span></p>
+        </details>
+        <details>
+          <summary><span data-lang="en">Discord Rich Presence</span><span data-lang="ru">Discord Rich Presence</span><svg aria-hidden="true" class="icon plus" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></svg></summary>
+          <p><span data-lang="en">Show the current track in your Discord profile. Turn on sharing in Kurotify settings while the Discord desktop app is running. No extra sign-in is needed.</span><span data-lang="ru">Чтобы показать текущий трек в профиле Discord, откройте Discord на компьютере и включите показ активности в Kurotify. Входить заново не нужно.</span></p>
+        </details>
+        <details>
+          <summary><span data-lang="en">Local storage and privacy</span><span data-lang="ru">Хранение данных и приватность</span><svg aria-hidden="true" class="icon plus" viewBox="0 0 24 24"><path d="M4 12h16m-8-8v16"/></svg></summary>
+          <p><span data-lang="en">Kurotify stores settings and encrypted credentials on your computer. It sends no telemetry. Music, lyrics and translation requests go directly to the relevant services.</span><span data-lang="ru">Kurotify хранит настройки и зашифрованные данные входа на компьютере. Плеер обращается напрямую к сервисам музыки, текстов и перевода и не собирает телеметрию.</span></p>
+        </details>
+      </div>
+    </section>
+    <section class="downloads wrap" id="download">
+      <div class="section-title">
+        <h2><span data-lang="en">Download Kurotify</span><span data-lang="ru">Скачать Kurotify</span></h2>
+        <a class="more" href="https://github.com/kurozu-z/kurotify/releases/latest"><span data-lang="en">All downloads</span><span data-lang="ru">Все сборки</span> <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <!-- Platform symbols from Simple Icons, CC0 -->
+      <div class="platforms">
+        <div><svg class="platform-logo" fill="currentColor" aria-hidden="true" viewBox="0 0 24 24"><path d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623"/></svg><h3>Windows</h3><small>x64</small>
+          <div><a id="win" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64-Setup.exe"><span data-lang="en">Installer</span><span data-lang="ru">Установщик</span> <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a><a id="portable" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64.exe">Portable <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a></div>
+        </div>
+        <div><svg class="platform-logo" fill="currentColor" aria-hidden="true" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><h3>macOS</h3><small>12+ · Apple Silicon &amp; Intel</small>
+          <div><a id="mac" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.dmg">DMG <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a><a id="zip" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.zip">ZIP <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a></div>
+        </div>
+        <div><svg class="platform-logo" fill="currentColor" aria-hidden="true" viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"/></svg><h3>Linux</h3><small>x86_64 · glibc 2.39+</small>
+          <div><a id="linux" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-x86_64.AppImage">AppImage <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a><a id="deb" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify_0.2.2_amd64.deb">DEB <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a><a id="rpm" href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-1.x86_64.rpm">RPM <svg aria-hidden="true" class="icon download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/></svg></a></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div><a class="brand" href="index.html"><img src="media/icon.webp" alt="" width="38" height="38">Kurotify</a>
+      <p>© 2026 Kurozu Heavy<br><span data-lang="en">Independent project. No affiliation with Spotify AB or Discord Inc.</span><span data-lang="ru">Независимый проект. Не связан со Spotify AB или Discord Inc.</span></p>
+    </div>
+    <div class="links">
+      <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия использования</span></a>
+      <a href="privacy.html"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Конфиденциальность</span></a>
+      <a href="https://github.com/kurozu-z/kurotify">GitHub <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </footer>
 </body>
 </html>
