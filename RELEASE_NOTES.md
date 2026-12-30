@@ -2,6 +2,12 @@
 
 First public multi-platform release of **Kurotify** by **Kurozu (Kurozu Heavy)** — a native Rust desktop Spotify client with a Liquid Glass interface for Windows, Linux, and macOS.
 
+## What’s new
+
+- **Liquid Glass & Kurotify Identity:** Minimalist dark frosted glass UI, procedural 3D wave logo, 12 selectable wave app icons, first-launch English/Russian onboarding, and official Discord Rich Presence.
+- **Kurotify AutoMix & ±12 dB AutoGenre EQ:** Harmonic Camelot key matching, 5 adaptive transition styles, 6/12-band ±12 dB equalizer, and a 60 FPS Dynamic Island visualizer.
+- **Spicy Lyrics, `[SLT]` Translator & Cross-Platform Canvas:** Fullscreen karaoke lyrics with multi-provider real-time translation and pure-Rust H.264 Canvas loops on Windows, Linux, and macOS.
+
 ## Highlights
 
 - **Liquid Glass UI & Custom Identity:** Minimalist dark frosted glass interface, procedural 3D wave welcome logo, 12 selectable Liquid Glass wave app icons, first-launch language onboarding (**English** default + **Русский**), and scalable language dropdown in Settings.
