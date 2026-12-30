@@ -53,12 +53,37 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
   </tr>
   <tr>
     <td colspan="2" align="center">
+      <img src="docs/screenshots/details.png" alt="Canvas in the track details panel" width="100%">
+      <br>
+      <sub>Canvas in the track details panel</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/lyrics.png" alt="Spicy Lyrics — synced lyrics for Saltwater by Iris Lane" width="100%">
+      <br>
+      <sub>Spicy Lyrics — synced lyrics for Saltwater by Iris Lane</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
       <img src="docs/screenshots/appearance.png" alt="Kurotify Liquid Glass appearance settings" width="100%">
       <br>
       <sub><b>Liquid Glass customization</b> — glass blur, corner radii, 12 liquid-glass app icons, custom CSS, and color themes</sub>
     </td>
   </tr>
 </table>
+
+<details>
+<summary>Canvas and plugin settings</summary>
+
+<img src="docs/screenshots/translator.png" alt="SLT · Google Translate" width="100%">
+<img src="docs/screenshots/background.png" alt="Spicy Lyrics · Canvas" width="49%">
+<img src="docs/screenshots/interface.png" alt="Spicy Lyrics · Cinema" width="49%">
+<img src="docs/screenshots/plugins.png" alt="Kurotify Plugins" width="49%">
+<img src="docs/screenshots/syncify.png" alt="Syncify" width="49%">
+
+</details>
 
 ---
 
