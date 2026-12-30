@@ -1,0 +1,14 @@
+/* Kurotify minimalist dark frosted glass geometry */
+:root {
+  --radius: 18px;
+  --button-radius: 14px;
+  --cover-radius: 10px;
+  --gap: 12px;
+  --library-width: 282px;
+  --row-height: 48px;
+  --cover-size: 156px;
+  --cover-space: 16px;
+  --blur: 36px;
+  --refraction: 0.85;
+  --edge-light: 0.82;
+}

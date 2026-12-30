@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kurotify — Native Rust Spotify Client</title>
+  <meta name="description" content="Kurotify — Independent native Rust desktop Spotify client with Liquid Glass UI for Windows, Linux, and macOS by Kurozu (Kurozu Heavy).">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="lang-en">
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="logo.png" alt="Kurotify">
+        <span>Kurotify</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html" class="active"><span data-lang="en">Overview</span><span data-lang="ru">Обзор</span></a>
+        <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия</span></a>
+        <a href="privacy.html"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Приватность</span></a>
+        <a href="https://github.com/kurozu-z/kurotify" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
+        <button type="button" id="btn-ru" onclick="setLang('ru')">RU</button>
+      </div>
+    </header>
+
+    <main class="glass-card hero">
+      <img class="hero-logo" src="logo.png" alt="Kurotify Logo">
+      <h1>Kurotify</h1>
+      <p class="tagline" data-lang="en">
+        Spotify, native &amp; Liquid Glass. An independent desktop client written in Rust for Windows, Linux, and macOS.
+      </p>
+      <p class="tagline" data-lang="ru">
+        Spotify — нативный и в стиле Liquid Glass. Независимый десктопный клиент на Rust для Windows, Linux и macOS.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/kurozu-z/kurotify/releases/latest">
+          <span data-lang="en">Download Latest Release</span>
+          <span data-lang="ru">Скачать последний релиз</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/kurozu-z/kurotify">
+          <span data-lang="en">View on GitHub</span>
+          <span data-lang="ru">Открыть на GitHub</span>
+        </a>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h3><span data-lang="en">Zero Telemetry · Local-First</span><span data-lang="ru">Без телеметрии · Локально</span></h3>
+          <p data-lang="en">Credentials are encrypted locally on your device. No analytics, tracking, or Kurozu Heavy backend servers.</p>
+          <p data-lang="ru">Токены шифруются локально на вашем устройстве. Никакой аналитики, трекинга или внешних серверов Kurozu Heavy.</p>
+        </div>
+        <div class="mini-card">
+          <h3><span data-lang="en">Discord Rich Presence</span><span data-lang="ru">Discord Rich Presence</span></h3>
+          <p data-lang="en">Official Discord App ID <code>1587763729053782019</code> using local desktop IPC only — no Discord login or bot tokens.</p>
+          <p data-lang="ru">Официальное приложение Discord <code>1587763729053782019</code> по локальному IPC — без входа в Discord и токенов бота.</p>
+        </div>
+        <div class="mini-card">
+          <h3><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия использования</span></h3>
+          <p data-lang="en">Read the legal terms governing Kurotify and its Discord Rich Presence integration. <a href="terms.html">Open Terms →</a></p>
+          <p data-lang="ru">Правила использования Kurotify и интеграции Discord Rich Presence. <a href="terms.html">Открыть условия →</a></p>
+        </div>
+        <div class="mini-card">
+          <h3><span data-lang="en">Privacy Policy</span><span data-lang="ru">Политика конфиденциальности</span></h3>
+          <p data-lang="en">Full transparency on local storage, encryption, and third-party API connections. <a href="privacy.html">Open Policy →</a></p>
+          <p data-lang="ru">Подробно о локальном хранении, шифровании и прямых запросах к API. <a href="privacy.html">Открыть политику →</a></p>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div>© 2026 Kurozu (Kurozu Heavy). Independent project, not affiliated with Spotify AB or Discord Inc.</div>
+      <div class="links">
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="https://github.com/kurozu-z/kurotify">GitHub</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.body.className = 'lang-' + lang;
+      document.documentElement.lang = lang;
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+      try { localStorage.setItem('kurotify-docs-lang', lang); } catch (_) {}
+    }
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      if (q === 'ru' || q === 'en') { setLang(q); return; }
+      try {
+        var saved = localStorage.getItem('kurotify-docs-lang');
+        if (saved === 'ru') setLang('ru');
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

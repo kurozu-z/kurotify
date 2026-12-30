@@ -1,0 +1,28 @@
+/**
+ * @name Kurotify Frost
+ * @author kurozu
+ * @description Minimalist dark frosted graphite glass for Liquid Glass.
+ * @version 1.1.0
+ */
+:root {
+  --bg-top: #15171c;
+  --bg-bottom: #08090c;
+  --bg-glow: rgba(176, 188, 204, 0.14);
+  --wallpaper-opacity: 0.06;
+  --accent: #e4eaf2;
+  --text: #f4f6f9;
+  --muted: #a6b0bc;
+  --faint: #8f9aa8;
+  --ink: #0c0e12;
+  --surface-bg: rgba(124, 134, 150, 0.14);
+  --surface-border: rgba(255, 255, 255, 0.12);
+  --icon-color: #c8d0da;
+  --icon-hover-bg: rgba(220, 230, 242, 0.14);
+  --button-color: #eef2f6;
+  --button-active-bg: #e4eaf2;
+  --button-active-color: #0d1015;
+  --play-bg: #f4f6fa;
+  --play-color: #0a0c10;
+  --tag-bg: #262b33;
+  --glass-tint: 0.24;
+}

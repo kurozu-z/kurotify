@@ -1,0 +1,95 @@
+name: kurotify
+title: Kurotify
+base: core24
+version: '0.2.2'
+summary: Independent Spotify client with Liquid Glass UI
+description: |
+  Kurotify is an independent native Spotify client written in Rust with its
+  own playback engine, catalog, and Liquid Glass interface.
+
+  It supports browsing, search, library, playlists, queue/autoplay, lyrics,
+  a 12-band equalizer with effects, local files, MPRIS2 media controls, and
+  Discord Rich Presence.
+grade: stable
+confinement: strict
+license: MIT AND CC-BY-NC-SA-4.0
+website: https://github.com/kurozu-z/kurotify
+source-code: https://github.com/kurozu-z/kurotify
+issues: https://github.com/kurozu-z/kurotify/issues
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+
+apps:
+  kurotify:
+    command: bin/Kurotify
+    extensions: [gnome]
+    common-id: io.github.kurozu.Kurotify
+    desktop: usr/share/applications/io.github.kurozu.Kurotify.desktop
+    plugs:
+      - network
+      - audio-playback
+      - home
+      - removable-media
+      - mpris
+  kurotify-cli:
+    command: bin/kurotify-cli
+    plugs:
+      - network
+      - home
+      - removable-media
+
+parts:
+  # The Rust plugin installs rustup as a snap and then does not find it.
+  rust-deps:
+    plugin: nil
+    build-packages:
+      - curl
+    override-build: |
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+        sh -s -- -y --profile minimal --default-toolchain stable
+  kurotify:
+    after: [rust-deps]
+    plugin: rust
+    source: .
+    rust-channel: "none"
+    # Built with --locked.
+    rust-path:
+      - crates/kurotify
+      - crates/kurotify-cli
+    build-packages:
+      - build-essential
+      - pkg-config
+      - libasound2-dev
+      - libssl-dev
+      - libxkbcommon-dev
+      - libwayland-dev
+      - libx11-dev
+      - libvulkan-dev
+      - libzstd-dev
+      - zlib1g-dev
+    stage-packages:
+      - ca-certificates
+      - libasound2t64
+      - libssl3t64
+      - libxkbcommon0
+      - libwayland-client0
+      - libx11-6
+      - libvulkan1
+      - libzstd1
+      - zlib1g
+      - libgcc-s1
+    override-build: |
+      craftctl default
+      install -Dm644 packaging/linux/io.github.kurozu.Kurotify.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.kurozu.Kurotify.desktop"
+      install -Dm644 packaging/linux/io.github.kurozu.Kurotify.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.kurozu.Kurotify.metainfo.xml"
+      install -Dm644 assets/kurotify_logo_512.png \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/io.github.kurozu.Kurotify.png"
+      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/kurotify/LICENSE"
+      if [ -f crates/kurotify-core/src/playplay/data/NOTICE.md ]; then
+        install -Dm644 crates/kurotify-core/src/playplay/data/NOTICE.md \
+          "$CRAFT_PART_INSTALL/usr/share/doc/kurotify/PLAYPLAY_NOTICE.md"
+      fi

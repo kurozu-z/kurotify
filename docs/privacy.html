@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Kurotify</title>
+  <meta name="description" content="Privacy Policy for Kurotify desktop application and Discord Rich Presence integration (App ID 1587763729053782019) by Kurozu (Kurozu Heavy).">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="lang-en">
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="logo.png" alt="Kurotify">
+        <span>Kurotify</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html"><span data-lang="en">Overview</span><span data-lang="ru">Обзор</span></a>
+        <a href="terms.html"><span data-lang="en">Terms of Service</span><span data-lang="ru">Условия</span></a>
+        <a href="privacy.html" class="active"><span data-lang="en">Privacy Policy</span><span data-lang="ru">Приватность</span></a>
+        <a href="https://github.com/kurozu-z/kurotify" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="btn-en" class="active" onclick="setLang('en')">EN</button>
+        <button type="button" id="btn-ru" onclick="setLang('ru')">RU</button>
+      </div>
+    </header>
+
+    <main class="glass-card doc">
+      <!-- ENGLISH VERSION -->
+      <article data-lang="en">
+        <div class="doc-header">
+          <div class="badge">Privacy · Zero Telemetry · Discord App ID 1587763729053782019</div>
+          <h1>Privacy Policy</h1>
+          <div class="meta">
+            <span><strong>Effective Date:</strong> December 30, 2026</span>
+            <span><strong>Controller:</strong> Kurozu (Kurozu Heavy)</span>
+            <span><strong>Software:</strong> Kurotify Desktop Client</span>
+          </div>
+        </div>
+
+        <div class="highlight-box">
+          <strong>Zero Telemetry Guarantee:</strong> Kurozu (Kurozu Heavy) does <strong>not</strong> collect, store, track, sell, or transmit your personal data to any developer-operated server. Everything stays strictly local on your device.
+        </div>
+
+        <h2>1. Overview</h2>
+        <p>This Privacy Policy explains how <strong>Kurotify</strong>, developed by <strong>Kurozu (Kurozu Heavy)</strong>, handles data on your device and when interacting with external services, including Discord Rich Presence (Application ID <code>1587763729053782019</code>).</p>
+        <ul>
+          <li>No telemetry, analytics, advertising SDKs, or remote crash-reporting services are embedded in Kurotify.</li>
+          <li>Kurozu Heavy operates <strong>no backend servers</strong> that collect user accounts, credentials, Discord profiles, or listening history.</li>
+        </ul>
+
+        <h2>2. Data Stored Locally on Your Device</h2>
+        <p>Kurotify stores settings, credentials, and caches exclusively in your local user profile directory:</p>
+        <ul>
+          <li><strong>Windows:</strong> <code>%LOCALAPPDATA%\kurotify</code></li>
+          <li><strong>Linux:</strong> <code>~/.local/share/kurotify</code> (or <code>$XDG_DATA_HOME/kurotify</code>)</li>
+          <li><strong>macOS:</strong> <code>~/Library/Application Support/kurotify</code></li>
+        </ul>
+        <p>Stored items include:</p>
+        <ul>
+          <li><strong>Encrypted session tokens (<code>session.json</code>):</strong> Protected with <strong>Windows DPAPI</strong> on Windows, the <strong>macOS login Keychain</strong> on macOS, and user-only (<code>0600</code>) permissions on Linux.</li>
+          <li><strong>Preferences &amp; optional keys:</strong> UI configuration, EQ presets, proxy credentials (encrypted identically to sessions), and optional lyrics/translation API keys you enter.</li>
+          <li><strong>Local caches:</strong> Audio segments, cover images, and lyrics/translation cache (<code>slt-cache</code>) to reduce network traffic.</li>
+          <li><strong>Local diagnostic log (<code>connect.log</code>):</strong> Rotating log capped at 64 KiB for troubleshooting; excludes tokens, device IDs, and track names, and is never uploaded automatically.</li>
+        </ul>
+
+        <h2>3. Discord Rich Presence (App ID <code>1587763729053782019</code>)</h2>
+        <p>When you opt in via <strong>Settings → Discord Rich Presence → Share listening activity</strong>:</p>
+        <ul>
+          <li>Kurotify connects <strong>strictly locally</strong> over OS IPC (Windows Named Pipes / Unix domain sockets) to your running Discord desktop app.</li>
+          <li>Kurotify <strong>never requests Discord OAuth tokens</strong> and <strong>never reads</strong> your Discord user ID, username, messages, servers, or friend list.</li>
+          <li>Only basic active playback metadata (track title, artist, album, public cover art URL, and playback timestamps) is sent locally to Discord. Local audio files are never exposed externally.</li>
+          <li>Activity clears immediately when playback pauses, stops, or Kurotify closes, and is governed by your Discord <strong>Activity Privacy</strong> settings.</li>
+        </ul>
+
+        <h2>4. Direct Third-Party Network Connections</h2>
+        <p>Kurotify connects directly from your device to the external services required for features you use (with optional full HTTP/SOCKS4/SOCKS5 proxy routing):</p>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Third-Party Service</th>
+              <th>Purpose</th>
+              <th>When Contacted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Spotify AB</strong></td>
+              <td>OAuth login, catalog, audio streaming, Canvas, optional Spotify Connect</td>
+              <td>While signed in and using Spotify features</td>
+            </tr>
+            <tr>
+              <td><strong>LRCLIB / Spicy Lyrics</strong></td>
+              <td>Synchronized lyrics lookup</td>
+              <td>When viewing or syncing song lyrics</td>
+            </tr>
+            <tr>
+              <td><strong>Translation Providers</strong> (Google, DeepL, Gemini, OpenAI, OpenRouter, Groq, etc.)</td>
+              <td>Real-time lyric translation (<code>[SLT]</code>)</td>
+              <td>Only if explicitly enabled by you in Settings</td>
+            </tr>
+            <tr>
+              <td><strong>GitHub (Microsoft)</strong></td>
+              <td>Checking latest release metadata, downloading SHA-256 verified updates &amp; community themes</td>
+              <td>On update check or opening Themes gallery</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>5. Data Sharing &amp; Sale</h2>
+        <p>Because Kurozu (Kurozu Heavy) collects zero user data, we <strong>never sell, rent, share, or disclose</strong> personal data to any third party.</p>
+
+        <h2>6. Children’s Privacy</h2>
+        <p>Kurotify is not directed to children under 13 (or the minimum digital consent age in your jurisdiction), and we do not knowingly collect personal information from anyone.</p>
+
+        <h2>7. Your Rights &amp; Data Deletion</h2>
+        <p>You retain full ownership and control over all local data:</p>
+        <ul>
+          <li><strong>Sign out:</strong> Immediately erases your stored Spotify session tokens.</li>
+          <li><strong>Clear cache:</strong> Removes cached audio and media via <strong>Settings → Storage → Clear cache</strong>.</li>
+          <li><strong>Full erasure:</strong> Delete your local Kurotify data directory and uninstall the app. No copies exist on Kurozu Heavy servers.</li>
+        </ul>
+
+        <h2>8. Policy Updates &amp; Contact</h2>
+        <p>Updates to this Privacy Policy will be published here and in <code>PRIVACY.md</code> with an updated Effective Date. For any privacy questions, contact:</p>
+        <ul>
+          <li><strong>Developer:</strong> Kurozu (Kurozu Heavy)</li>
+          <li><strong>GitHub Issues:</strong> <a href="https://github.com/kurozu-z/kurotify/issues">github.com/kurozu-z/kurotify/issues</a></li>
+          <li><strong>Discord:</strong> <code>kirito.off</code></li>
+        </ul>
+      </article>
+
+      <!-- RUSSIAN VERSION -->
+      <article data-lang="ru">
+        <div class="doc-header">
+          <div class="badge">Приватность · Без телеметрии · Discord App ID 1587763729053782019</div>
+          <h1>Политика конфиденциальности</h1>
+          <div class="meta">
+            <span><strong>Дата вступления в силу:</strong> 30 декабря 2026 г.</span>
+            <span><strong>Разработчик:</strong> Kurozu (Kurozu Heavy)</span>
+            <span><strong>Приложение:</strong> Десктопный клиент Kurotify</span>
+          </div>
+        </div>
+
+        <div class="highlight-box">
+          <strong>Гарантия отсутствия телеметрии:</strong> Kurozu (Kurozu Heavy) <strong>не собирает, не хранит, не отслеживает и не продаёт</strong> ваши персональные данные. У приложения нет собственных серверов аналитики — все данные остаются локально на вашем устройстве.
+        </div>
+
+        <h2>1. Общие положения</h2>
+        <p>Настоящая Политика конфиденциальности описывает, как <strong>Kurotify</strong> от <strong>Kurozu (Kurozu Heavy)</strong> обрабатывает данные на вашем устройстве и при работе со сторонними сервисами, включая Discord Rich Presence (ID приложения <code>1587763729053782019</code>).</p>
+        <ul>
+          <li>В Kurotify нет телеметрии, рекламных SDK, аналитики и автоматической отправки краш-репортов.</li>
+          <li>Kurozu Heavy не содержит серверов, собирающих токены, историю прослушиваний, профили Discord или локальные файлы.</li>
+        </ul>
+
+        <h2>2. Данные, хранящиеся локально на вашем устройстве</h2>
+        <p>Все файлы настроек и кэш хранятся исключительно на вашем компьютере:</p>
+        <ul>
+          <li><strong>Windows:</strong> <code>%LOCALAPPDATA%\kurotify</code></li>
+          <li><strong>Linux:</strong> <code>~/.local/share/kurotify</code> (или <code>$XDG_DATA_HOME/kurotify</code>)</li>
+          <li><strong>macOS:</strong> <code>~/Library/Application Support/kurotify</code></li>
+        </ul>
+        <ul>
+          <li><strong>Зашифрованная сессия (<code>session.json</code>):</strong> защищена с помощью <strong>Windows DPAPI</strong> в Windows, системного <strong>Keychain</strong> в macOS и прав доступа только для владельца (<code>0600</code>) в Linux.</li>
+          <li><strong>Настройки и опциональные ключи:</strong> параметры интерфейса, пресеты эквалайзера, зашифрованные пароли прокси и введённые вами API-ключи переводчиков/текстов.</li>
+          <li><strong>Локальный кэш:</strong> кэш аудио, обложек и переводов текстов (<code>slt-cache</code>).</li>
+          <li><strong>Локальный лог (<code>connect.log</code>):</strong> кольцевой лог до 64 КБ для диагностики; не содержит токенов, ID устройств и названий треков и никогда не отправляется автоматически.</li>
+        </ul>
+
+        <h2>3. Discord Rich Presence (App ID <code>1587763729053782019</code>)</h2>
+        <p>При включении <strong>Настройки → Discord Rich Presence → Показывать активность</strong>:</p>
+        <ul>
+          <li>Kurotify подключается <strong>исключительно локально</strong> по системному IPC (Named Pipes в Windows / Unix-сокеты в Linux и macOS) к вашему десктопному Discord.</li>
+          <li>Приложение <strong>не запрашивает OAuth-доступ к Discord</strong> и <strong>не читает</strong> ваш Discord ID, имя пользователя, сообщения, серверы или список друзей.</li>
+          <li>Локальному клиенту Discord передаются только метаданные текущего трека (название, исполнитель, альбом, публичная ссылка на обложку, таймер). Локальные файлы не передаются вовне.</li>
+          <li>Статус мгновенно очищается при паузе, остановке или закрытии Kurotify и подчиняется вашим настройкам приватности в Discord.</li>
+        </ul>
+
+        <h2>4. Прямые подключения к сторонним сервисам</h2>
+        <p>Kurotify обращается напрямую с вашего устройства к сервисам, нужным для используемых вами функций (поддерживается проксирование через HTTP/SOCKS4/SOCKS5):</p>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Сторонний сервис</th>
+              <th>Назначение</th>
+              <th>Когда используется</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Spotify AB</strong></td>
+              <td>Вход OAuth, каталог, аудиопоток, Canvas, опциональный Spotify Connect</td>
+              <td>При авторизации и использовании функций Spotify</td>
+            </tr>
+            <tr>
+              <td><strong>LRCLIB / Spicy Lyrics</strong></td>
+              <td>Загрузка синхронизированных текстов песен</td>
+              <td>При открытии или синхронизации текста трека</td>
+            </tr>
+            <tr>
+              <td><strong>Сервисы перевода</strong> (Google, DeepL, Gemini, OpenAI, OpenRouter, Groq и др.)</td>
+              <td>Перевод текстов песен в реальном времени (<code>[SLT]</code>)</td>
+              <td>Только если перевод явно включён вами в настройках</td>
+            </tr>
+            <tr>
+              <td><strong>GitHub (Microsoft)</strong></td>
+              <td>Проверка обновлений, загрузка релизов с проверкой SHA-256 и галерея тем</td>
+              <td>При проверке обновлений или открытии раздела «Темы»</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>5. Удаление данных и ваши права</h2>
+        <ul>
+          <li><strong>Выход из аккаунта:</strong> мгновенно удаляет сохранённую локальную сессию Spotify.</li>
+          <li><strong>Очистка кэша:</strong> кнопка <strong>Настройки → Хранилище → Очистить кэш</strong>.</li>
+          <li><strong>Полное удаление:</strong> удалите локальную папку данных Kurotify и само приложение — никаких облачных копий у Kurozu Heavy не существует.</li>
+        </ul>
+
+        <h2>6. Контакты</h2>
+        <ul>
+          <li><strong>Разработчик:</strong> Kurozu (Kurozu Heavy)</li>
+          <li><strong>GitHub Issues:</strong> <a href="https://github.com/kurozu-z/kurotify/issues">github.com/kurozu-z/kurotify/issues</a></li>
+          <li><strong>Discord:</strong> <code>kirito.off</code></li>
+        </ul>
+      </article>
+    </main>
+
+    <footer>
+      <div>© 2026 Kurozu (Kurozu Heavy) · <a href="https://github.com/kurozu-z/kurotify/blob/main/PRIVACY.md">Markdown Source</a></div>
+      <div class="links">
+        <a href="index.html">Overview</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="https://github.com/kurozu-z/kurotify">GitHub</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.body.className = 'lang-' + lang;
+      document.documentElement.lang = lang;
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+      try { localStorage.setItem('kurotify-docs-lang', lang); } catch (_) {}
+    }
+    (function () {
+      var q = new URLSearchParams(location.search).get('lang');
+      if (q === 'ru' || q === 'en') { setLang(q); return; }
+      try {
+        var saved = localStorage.getItem('kurotify-docs-lang');
+        if (saved === 'ru') setLang('ru');
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>

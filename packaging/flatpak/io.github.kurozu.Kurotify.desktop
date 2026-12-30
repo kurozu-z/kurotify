@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kurotify
+GenericName=Music Player
+Comment=Independent Spotify client
+Exec=Kurotify
+Icon=io.github.kurozu.Kurotify
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;spotify;player;streaming;
+StartupNotify=true
+StartupWMClass=io.github.kurozu.Kurotify

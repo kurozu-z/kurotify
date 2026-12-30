@@ -1,0 +1,243 @@
+<p align="center">
+  <img src="assets/kurotify_logo.png" alt="Kurotify logo" width="96" height="96">
+</p>
+
+<h1 align="center">Kurotify</h1>
+
+<p align="center">
+  <strong>Spotify, native &amp; Liquid Glass.</strong><br>
+  An independent desktop Spotify client written in Rust for Windows, Linux, and macOS.
+</p>
+
+<p align="center">
+  <a href="#download"><strong>Download</strong></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#discord-rich-presence">Discord RPC</a> ·
+  <a href="https://kurozu-z.github.io/kurotify/terms.html">Terms</a> ·
+  <a href="https://kurozu-z.github.io/kurotify/privacy.html">Privacy</a> ·
+  <a href="README_RU.md">Русский</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/kurozu-z/kurotify/releases/latest"><img src="https://img.shields.io/github/v/release/kurozu-z/kurotify?style=flat-square&color=8A63FF&label=release" alt="Latest release"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Built_with-Rust-8A63FF?style=flat-square&logo=rust&logoColor=white" alt="Built with Rust"></a>
+  <a href="#download"><img src="https://img.shields.io/badge/Windows_%C2%B7_Linux_%C2%B7_macOS-24292f?style=flat-square" alt="Windows, Linux, and macOS"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8A63FF?style=flat-square" alt="MIT license"></a>
+</p>
+
+Kurotify is a fast, native Spotify client built in Rust with its own playback engine, hardware-accelerated Liquid Glass UI, and zero browser or Electron overhead. Works with both **Spotify Free** and **Spotify Premium** accounts — including **Lossless FLAC (up to 24-bit)**, **Spotify AI DJ**, **AutoMix**, **Spicy Lyrics** with real-time multi-provider translation, a **±12 dB AutoGenre Equalizer**, **Dynamic Island Visualizer**, **animated Canvas**, and official **Discord Rich Presence**.
+
+> Kurotify is an independent project by **Kurozu (Kurozu Heavy)** and is not affiliated with Spotify AB or Discord Inc. No official Spotify desktop app is required.
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Kurotify Home screen with Liquid Glass UI, library, recommendations, and player bar" width="100%">
+</p>
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/artist.png" alt="Kurotify artist page">
+      <br>
+      <sub><b>Artist &amp; catalog pages</b> — top tracks, discography, verified badges, and instant search preview</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/equalizer.png" alt="Kurotify equalizer and DSP effects">
+      <br>
+      <sub><b>±12 dB Equalizer &amp; AutoGenre EQ</b> — 6/12 bands, spectrum analyzer, limiter, and real-time DSP effects</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/appearance.png" alt="Kurotify Liquid Glass appearance settings" width="100%">
+      <br>
+      <sub><b>Liquid Glass customization</b> — glass blur, corner radii, 12 liquid-glass app icons, custom CSS, and color themes</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Download
+
+<!-- downloads:start -->
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="32%">
+      <br>
+      <img src="docs/downloads/windows.svg" width="56" alt="Windows"><br>
+      <strong>Windows</strong><br>
+      <sub>x64 · Setup</sub><br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64-Setup.exe"><img src="docs/downloads/download.svg" width="154" alt="Download Kurotify Setup for Windows"></a>
+      <br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64.exe"><b>Portable .exe</b></a> · <a href="#windows-installation">Guide</a>
+    </td>
+    <td align="center" valign="top" width="32%">
+      <br>
+      <img src="docs/downloads/macos.svg" width="56" alt="macOS"><br>
+      <strong>macOS</strong><br>
+      <sub>Apple Silicon &amp; Intel · 12+</sub><br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Kurotify for macOS (Universal DMG)"></a>
+      <br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.zip"><b>Universal .zip</b></a> · <a href="MACOS.md#running-on-a-mac">First launch</a>
+    </td>
+    <td align="center" valign="top" width="36%">
+      <br>
+      <img src="docs/downloads/linux.svg" width="56" alt="Linux"><br>
+      <strong>Linux</strong><br>
+      <sub>x86_64 · glibc 2.39+</sub><br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify_0.2.2_amd64.deb"><b>Ubuntu / Debian</b> · DEB</a><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-1.x86_64.rpm"><b>Fedora</b> · RPM</a><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-1-x86_64.pkg.tar.zst"><b>Arch / Manjaro</b> · PKG</a><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-x86_64.AppImage"><b>Universal</b> · AppImage</a>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.2"><strong>Kurotify 0.2.2</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-windows-x86_64.exe">Windows Portable</a>
+  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.zip">macOS ZIP</a>
+  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-linux-x86_64.tar.gz">Linux tar.gz</a>
+  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/SHA256SUMS.txt">SHA-256 checksums</a>
+</p>
+
+<details>
+<summary><strong>Quick install commands</strong> · macOS Terminal, Linux distros &amp; Nix</summary>
+
+**macOS (Terminal one-liner — no Gatekeeper prompt)**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kurozu-z/kurotify/main/scripts/install-macos.sh | bash
+```
+
+**Ubuntu 24.04+ / Debian 13+**
+
+```sh
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify_0.2.2_amd64.deb &&
+sudo apt install ./kurotify_0.2.2_amd64.deb
+```
+
+**Fedora**
+
+```sh
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-1.x86_64.rpm &&
+sudo dnf install ./kurotify-0.2.2-1.x86_64.rpm
+```
+
+**Arch Linux / Manjaro**
+
+```sh
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/kurotify-0.2.2-1-x86_64.pkg.tar.zst &&
+sudo pacman -U ./kurotify-0.2.2-1-x86_64.pkg.tar.zst
+```
+
+**AppImage (no root required)**
+
+```sh
+curl -fLo Kurotify.AppImage https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-x86_64.AppImage &&
+chmod +x Kurotify.AppImage &&
+./Kurotify.AppImage
+```
+
+**NixOS / Nix Flakes**
+
+```sh
+nix run github:kurozu-z/kurotify
+```
+
+Flatpak (`.flatpak`) and Snap (`.snap`) bundles are also attached to releases. See [LINUX.md](LINUX.md) and [MACOS.md](MACOS.md) for platform notes.
+
+</details>
+<!-- downloads:end -->
+
+---
+
+## Features
+
+| Area | Highlights |
+| --- | --- |
+| **Playback & Lossless** | Native Rust streaming engine for **Free & Premium** accounts, **Lossless FLAC (up to 24-bit)**, Ogg Vorbis, local files, loudness normalization (`Loud / Normal / Quiet`), and disk caching |
+| **Kurotify AutoMix** | Custom DSP crossfade & transition engine with Camelot harmonic key matching, 3-band waveform silence/outro detection, 5 adaptive transition styles (`HarmonicBlend`, `BeatSync`, `KeySafeSync`, `EchoWash`, `ReverbDissolve`), tempo & pitch transposition |
+| **Spotify AI DJ & Connect** | Built-in **Spotify DJ** panel (voice bypasses music EQ, skip/auto-skip speech) and two-way **Spotify Connect (beta)** device control |
+| **Spicy Lyrics & `[SLT]` Translator** | Fullscreen syllable/line karaoke lyrics with animated cover-art backdrops, offline Japanese/Korean/Chinese romanization & furigana, and real-time translation via Google, DeepL, Gemini, OpenAI, OpenRouter, Groq, or custom endpoints with local caching |
+| **±12 dB Equalizer & DSP** | 6/12-band Basic/Pro EQ (`±12 dB`), direct numeric dB input, **AutoGenre EQ** for Spotify & local files, auto preamp, limiter, real-time spectrum, and audio effects (`Underwater`, `Underwater Wave`, `Lo-Fi`, `Telephone`, `Echo`, `Chorus`, `Reverb`) |
+| **Dynamic Island Visualizer** | 60 FPS beat-reactive spectrum capsule with rolling AGC and spring physics in both the top toolbar and floating mini-player |
+| **Liquid Glass & Themes** | Minimalist frosted dark **Liquid Glass** default, plus Spotify & Apple Music layouts, 12 liquid-glass wave app icons, color theme gallery, and Custom CSS |
+| **Canvas & Built-in Tools** | Full-bleed animated **Canvas** loops on Windows, Linux, and macOS (pure-Rust H.264), **Release Date** display, **True Shuffle**, **Play Random**, **Find Duplicates**, and **Syncify** settings backup |
+| **Desktop Native** | System media keys (SMTC / MPRIS2 / macOS Now Playing), global hotkeys, tray support, **English & Russian** (first-launch language picker), HTTP/SOCKS4/SOCKS5 proxy, and SHA-256 verified auto-updates |
+
+---
+
+## Windows Installation
+
+Kurotify ships in two Windows builds — choose whichever fits your workflow:
+
+<p align="center">
+  <img src="docs/screenshots/setup.png" alt="Kurotify Setup — native Liquid Glass Windows installer" width="460">
+</p>
+
+- **`Kurotify-0.2.2-windows-x86_64-Setup.exe` (Recommended):** Opens the native Liquid Glass **Kurotify Setup** wizard (identical to **Settings → Install setup version**). Installs into `%LOCALAPPDATA%\Programs\Kurotify` (or any drive/folder you choose), creates Start menu & optional Desktop shortcuts, registers in Windows *Installed apps*, and supports clean one-click uninstall while keeping your settings and login.
+- **`Kurotify-0.2.2-windows-x86_64.exe` (Portable):** Zero installation — run directly from any folder. You can always upgrade to the installed version later via **Settings → Install setup version**.
+
+In-app updates verify `SHA256SUMS.txt` automatically and update `Kurotify.exe` in place.
+
+---
+
+## Discord Rich Presence
+
+Enable **Settings → Discord Rich Presence → Share listening activity** while the Discord desktop app is running. Kurotify connects over local desktop IPC using its official Discord application (**Kurotify**, App ID `1587763729053782019`) — no bot token, no Discord login, and no background launcher required.
+
+- Displays current track title, artist, album, cover art, and live playback progress.
+- **Show in Discord as:** switch between **Kurotify** (rich local RPC activity with private Connect session) and **Spotify** (standard Spotify activity via Discord Connections).
+- Clears automatically on pause or exit and respects Discord's Activity Privacy settings.
+
+---
+
+## Building from Source
+
+Requires Rust (edition 2021, 1.90+) and platform audio/graphics libraries:
+
+- **Windows:** MSVC toolchain & Windows SDK. Run `.\scripts\package-windows.ps1` to produce both Portable and Setup executables in `dist\windows\`.
+- **Linux:** `build-essential pkg-config libasound2-dev libssl-dev libxkbcommon-dev libwayland-dev libx11-dev libvulkan-dev libzstd-dev zlib1g-dev`. See [LINUX.md](LINUX.md) or run `.\scripts\build-linux-docker.ps1` on Windows with Docker Desktop.
+- **macOS:** Xcode Command Line Tools (`macos-15` universal builds via `.github/workflows/release.yml`). See [MACOS.md](MACOS.md).
+
+```sh
+cargo build --locked --release --workspace
+cargo test --locked --workspace
+```
+
+---
+
+## Legal, Privacy & Verification
+
+Kurotify collects **zero telemetry** and stores all tokens, caches, and preferences locally on your device (encrypted via Windows DPAPI, macOS Keychain, or user-only Unix file permissions).
+
+| Document | Web Page (GitHub Pages) | Repository Markdown |
+| --- | --- | --- |
+| **Terms of Service** | [kurozu-z.github.io/kurotify/terms.html](https://kurozu-z.github.io/kurotify/terms.html) | [TERMS.md](TERMS.md) |
+| **Privacy Policy** | [kurozu-z.github.io/kurotify/privacy.html](https://kurozu-z.github.io/kurotify/privacy.html) | [PRIVACY.md](PRIVACY.md) |
+| **Code Signing Policy** | — | [CODE_SIGNING.md](CODE_SIGNING.md) |
+
+---
+
+## License & Acknowledgements
+
+- Developed & maintained by **Kurozu** (**Kurozu Heavy**).
+- Licensed under the [MIT License](LICENSE).
+- Embedded clean-room PlayPlay resources derived from [SpotiRip-Lossless](https://github.com/mcbabel/SpotiRip-Lossless) under CC BY-NC-SA 4.0 (see `crates/kurotify-core/src/playplay/data/NOTICE.md`).
+- Offline lyrics readings use IPADIC (NAIST) and Unihan (Unicode, Inc.); see `crates/kurotify-core/src/readings/data/NOTICE.md`.
+- Spotify is a trademark of Spotify AB. Discord is a trademark of Discord Inc. Kurotify is an independent open-source project not affiliated with either company.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=kurozu-z%2Fkurotify&type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kurozu-z/kurotify&type=date&theme=dark">
+    <img alt="Kurotify GitHub stars over time" src="https://api.star-history.com/chart?repos=kurozu-z/kurotify&type=date">
+  </picture>
+</a>
