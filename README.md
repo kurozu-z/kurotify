@@ -105,7 +105,7 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
       <br>
       <img src="docs/downloads/macos.svg" width="56" alt="macOS"><br>
       <strong>macOS</strong><br>
-      <sub>Apple Silicon &amp; Intel · 12+</sub><br><br>
+      <sub>Apple Silicon &amp; Intel · 12+ · v0.2.2</sub><br><br>
       <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Download Kurotify for macOS (Universal DMG)"></a>
       <br><br>
       <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.2/Kurotify-0.2.2-macos-universal.zip"><b>Universal .zip</b></a> · <a href="MACOS.md#running-on-a-mac">First launch</a>
