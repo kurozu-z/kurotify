@@ -90,16 +90,16 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
 ## Download
 
 <!-- downloads:start -->
-<p><img src="docs/downloads/release-wave.svg" width="24" height="24" align="absmiddle" alt=""> &nbsp;<a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.5"><strong>Kurotify 0.2.5</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/SHA256SUMS.txt">SHA‑256 checksums</a></p>
+<p><img src="docs/downloads/release-wave.svg" width="24" height="24" align="absmiddle" alt=""> &nbsp;<a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.6"><strong>Kurotify 0.2.6</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/SHA256SUMS.txt">SHA‑256 checksums</a></p>
 
 <p><img src="docs/downloads/windows-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>Windows</strong> · x64<br>
-<!-- win-primary:start --><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64-Setup.exe"><strong>Installer EXE</strong></a><!-- win-primary:end --><!-- win-alt:start --> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64.exe">Portable EXE</a><!-- win-alt:end --> · <a href="#windows-installation">Install guide</a></p>
+<!-- win-primary:start --><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/Kurotify-0.2.6-windows-x86_64-Setup.exe"><strong>Installer EXE</strong></a><!-- win-primary:end --><!-- win-alt:start --> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/Kurotify-0.2.6-windows-x86_64.exe">Portable EXE</a><!-- win-alt:end --> · <a href="#windows-installation">Install guide</a></p>
 
 <p><img src="docs/downloads/macos-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>macOS 12+</strong> · Apple Silicon / Intel · v0.2.5<br>
 <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.dmg"><strong>Universal DMG</strong></a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.zip">Universal ZIP</a> · <a href="MACOS.md#running-on-a-mac">First launch</a></p>
 
 <p><img src="docs/downloads/linux-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>Linux</strong> · x86_64 / glibc 2.39+<br>
-<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-x86_64.AppImage"><strong>AppImage</strong></a> · <a href="LINUX.md">Install guide</a><br><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify_0.2.5_amd64.deb">Debian / Ubuntu (.deb)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1.x86_64.rpm">Fedora (.rpm)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1-x86_64.pkg.tar.zst">Arch / Manjaro</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-linux-x86_64.tar.gz">tar.gz</a></p>
+<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/Kurotify-0.2.6-x86_64.AppImage"><strong>AppImage</strong></a> · <a href="LINUX.md">Install guide</a><br><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify_0.2.6_amd64.deb">Debian / Ubuntu (.deb)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify-0.2.6-1.x86_64.rpm">Fedora (.rpm)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify-0.2.6-1-x86_64.pkg.tar.zst">Arch / Manjaro</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify-0.2.6-linux-x86_64.tar.gz">tar.gz</a></p>
 
 <details>
 <summary><strong>Quick install commands</strong> · macOS Terminal, Linux distros &amp; Nix</summary>
@@ -113,28 +113,28 @@ curl -fsSL https://raw.githubusercontent.com/kurozu-z/kurotify/main/scripts/inst
 **Ubuntu 24.04+ / Debian 13+**
 
 ```sh
-curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify_0.2.5_amd64.deb &&
-sudo apt install ./kurotify_0.2.5_amd64.deb
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify_0.2.6_amd64.deb &&
+sudo apt install ./kurotify_0.2.6_amd64.deb
 ```
 
 **Fedora**
 
 ```sh
-curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1.x86_64.rpm &&
-sudo dnf install ./kurotify-0.2.5-1.x86_64.rpm
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify-0.2.6-1.x86_64.rpm &&
+sudo dnf install ./kurotify-0.2.6-1.x86_64.rpm
 ```
 
 **Arch Linux / Manjaro**
 
 ```sh
-curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1-x86_64.pkg.tar.zst &&
-sudo pacman -U ./kurotify-0.2.5-1-x86_64.pkg.tar.zst
+curl -fLO https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/kurotify-0.2.6-1-x86_64.pkg.tar.zst &&
+sudo pacman -U ./kurotify-0.2.6-1-x86_64.pkg.tar.zst
 ```
 
 **AppImage (no root required)**
 
 ```sh
-curl -fLo Kurotify.AppImage https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-x86_64.AppImage &&
+curl -fLo Kurotify.AppImage https://github.com/kurozu-z/kurotify/releases/download/v0.2.6/Kurotify-0.2.6-x86_64.AppImage &&
 chmod +x Kurotify.AppImage &&
 ./Kurotify.AppImage
 ```
