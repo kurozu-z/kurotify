@@ -30,30 +30,36 @@ def refresh(readme, release, labels=("Installer EXE", "Portable EXE")):
     mac_version = version if mac_ready else mac.group(1)
     block = block.replace(previous, version)
     block = re.sub(mac_link, rf"/releases/download/v{mac_version}/Kurotify-{mac_version}-macos-universal.\1", block)
-    block = re.sub(r"(<sub>Apple Silicon[^<]*?)(?: · v[\d.]+)?</sub>",
-                   rf"\1 · v{mac_version}</sub>", block)
+    block, changed = re.subn(r"(Apple Silicon / Intel · )v[\d.]+", rf"\g<1>v{mac_version}", block)
+    if changed != 1:
+        raise ValueError("Missing macOS version label")
 
-    # Both the Windows sleeve and the primary text link follow the installer, or
-    # the portable binary if the release has no installer. The explicit portable
-    # alternative never turns into an installer on the next release.
+    # Primary download prefers the installer, but a portable-only release
+    # has exactly one Windows download action. Keep the alternative ready
+    # to reappear on the next release which offers both packages.
     base = f"Kurotify-{version}-windows-x86_64"
     setup = f"{base}-Setup.exe"
-    primary = setup if setup in assets else f"{base}.exe"
+    portable_binary = f"{base}.exe"
+    primary = setup if setup in assets else portable_binary
     regular, portable = labels
     label = regular if primary == setup else portable
-    package = re.escape(base) + r"(?:-Setup)?\.exe"
-    for marker in (r'(?="><img src="docs/downloads/windows-sleeve\.svg")',
-                   r'(?="><strong>)'):
-        block, changed = re.subn(package + marker, primary, block, count=1)
+    prefix = re.search(
+        r'<!-- win-primary:start --><a href="([^"]+/)Kurotify-[\d.]+-windows-x86_64(?:-Setup)?\.exe"',
+        block,
+    )
+    if not prefix:
+        raise ValueError("Missing Windows download action")
+    primary_action = f'<a href="{prefix[1]}{primary}"><strong>{label}</strong></a>'
+    alt_action = (f' · <a href="{prefix[1]}{portable_binary}">{portable}</a>'
+                  if primary == setup and portable_binary in assets else "")
+    for marker, action in (("win-primary", primary_action), ("win-alt", alt_action)):
+        start_marker, end_marker = f"<!-- {marker}:start -->", f"<!-- {marker}:end -->"
+        block, changed = re.subn(
+            re.escape(start_marker) + r".*?" + re.escape(end_marker),
+            lambda _m: start_marker + action + end_marker, block, flags=re.S,
+        )
         if changed != 1:
-            raise ValueError("Missing Windows download action")
-    names = r"(?:Installer EXE|Portable EXE|Установщик EXE|Портативный EXE)"
-    block = re.sub(r"(<strong>)" + names + r"(</strong>)",
-                   lambda m: m[1] + label + m[2], block, count=1)
-    block = re.sub(r'(alt="[^"]*?Windows: )' + names + r'(, x64")',
-                   lambda m: m[1] + label + m[2], block, count=1)
-    block = re.sub(r'(alt="[^"]*?macOS: Universal DMG, )v[\d.]+(")',
-                   lambda m: m[1] + f"v{mac_version}" + m[2], block, count=1)
+            raise ValueError(f"Missing or duplicate Windows {marker} marker")
 
     files = re.findall(r'/releases/download/v[\d.]+/([^\s"]+)', block)
     missing = set(files) - assets

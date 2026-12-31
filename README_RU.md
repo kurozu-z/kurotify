@@ -90,29 +90,16 @@ Kurotify — быстрый нативный клиент Spotify на Rust с �
 ## Скачать
 
 <!-- downloads:start -->
-<p><a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.5"><strong>Kurotify 0.2.5</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/SHA256SUMS.txt">Контрольные суммы SHA-256</a></p>
+<p><img src="docs/downloads/release-wave.svg" width="24" height="24" align="absmiddle" alt=""> &nbsp;<a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.5"><strong>Kurotify 0.2.5</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/SHA256SUMS.txt">Контрольные суммы SHA‑256</a></p>
 
-Нажми на свою платформу, чтобы скачать приложение.
+<p><img src="docs/downloads/windows-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>Windows</strong> · x64<br>
+<!-- win-primary:start --><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64-Setup.exe"><strong>Установщик EXE</strong></a><!-- win-primary:end --><!-- win-alt:start --> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64.exe">Портативный EXE</a><!-- win-alt:end --> · <a href="#установка-в-windows">Установка</a></p>
 
-<p align="center">
-  <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64-Setup.exe"><img src="docs/downloads/windows-sleeve.svg" width="246" height="148" alt="Скачать для Windows: Установщик EXE, x64"></a>
-  <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.dmg"><img src="docs/downloads/macos-sleeve.svg" width="246" height="148" alt="Скачать для macOS: Universal DMG, v0.2.5"></a>
-  <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-x86_64.AppImage"><img src="docs/downloads/linux-sleeve.svg" width="246" height="148" alt="Скачать для Linux: AppImage, x86_64"></a>
-</p>
+<p><img src="docs/downloads/macos-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>macOS 12+</strong> · Apple Silicon / Intel · v0.2.5<br>
+<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.dmg"><strong>Universal DMG</strong></a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.zip">Universal ZIP</a> · <a href="MACOS.md#running-on-a-mac">Первый запуск</a></p>
 
-<details>
-<summary><strong>Все сборки и инструкции</strong></summary>
-
-<p><strong>Windows</strong> &nbsp;<sub>x64</sub><br>
-<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64-Setup.exe"><strong>Установщик EXE</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-windows-x86_64.exe">Портативный EXE</a> &nbsp;·&nbsp; <a href="#установка-в-windows">Установка</a></p>
-
-<p><strong>macOS 12+</strong> &nbsp;<sub>Apple Silicon &amp; Intel · v0.2.5</sub><br>
-<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.dmg"><strong>Universal DMG</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-macos-universal.zip">Universal ZIP</a> &nbsp;·&nbsp; <a href="MACOS.md#running-on-a-mac">Первый запуск</a></p>
-
-<p><strong>Linux</strong> &nbsp;<sub>x86_64 · glibc 2.39+</sub><br>
-<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-x86_64.AppImage"><strong>AppImage</strong></a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify_0.2.5_amd64.deb">Debian / Ubuntu</a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1.x86_64.rpm">Fedora</a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1-x86_64.pkg.tar.zst">Arch / Manjaro</a> &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-linux-x86_64.tar.gz">tar.gz</a> &nbsp;·&nbsp; <a href="LINUX.md">Установка</a></p>
-
-</details>
+<p><img src="docs/downloads/linux-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>Linux</strong> · x86_64 / glibc 2.39+<br>
+<a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/Kurotify-0.2.5-x86_64.AppImage"><strong>AppImage</strong></a> · <a href="LINUX.md">Установка</a><br><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify_0.2.5_amd64.deb">Debian / Ubuntu (.deb)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1.x86_64.rpm">Fedora (.rpm)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-1-x86_64.pkg.tar.zst">Arch / Manjaro</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.5/kurotify-0.2.5-linux-x86_64.tar.gz">tar.gz</a></p>
 
 <details>
 <summary><strong>Команды быстрой установки</strong> · macOS Terminal, дистрибутивы Linux и Nix</summary>
