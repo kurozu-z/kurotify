@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective Date:** December 30, 2026  
+**Effective Date:** December 31, 2026
 **Application:** Kurotify (Desktop Application & Discord Rich Presence App ID `1587763729053782019`)  
 **Developer:** Kurozu (Kurozu Heavy)  
 **Website:** [https://kurozu-z.github.io/kurotify/privacy.html](https://kurozu-z.github.io/kurotify/privacy.html)  
@@ -29,6 +29,7 @@ This local folder stores:
 - **Authentication credentials (`session.json`):** Encrypted at rest using **Windows DPAPI** on Windows, the **macOS login Keychain** on macOS, or user-only (`0600`) file permissions on Linux.
 - **Preferences & optional API keys:** UI settings, equalizer presets, proxy settings (passwords encrypted identically to sessions), and any optional translation/lyrics API keys you choose to enter.
 - **Local caches:** Audio cache, cover art cache, and lyrics/translation cache (`slt-cache`) to minimize redundant network requests.
+- **Custom theme artwork (`theme-media`):** Copies of the background and player cover images you select are stored locally, together with theme settings and track-artwork associations. Kurotify does not upload these files.
 - **Diagnostic log (`connect.log`):** A small local rotating log (capped at 64 KiB) recording connection events and HTTP status codes for troubleshooting. It intentionally excludes authentication tokens, device IDs, and track details and is never uploaded automatically.
 
 ## 3. Discord Rich Presence (`1587763729053782019`)
@@ -51,8 +52,15 @@ Because Kurotify connects directly from your device (without passing through any
 | **LRCLIB / Spicy Lyrics** | Fetching synchronized song lyrics | When lyrics are opened or synced |
 | **Translation Providers** (Google, DeepL, Gemini, OpenAI, OpenRouter, Groq, etc.) | Translating song lyrics (`[SLT]`) | Only when you explicitly enable lyrics translation and choose a provider |
 | **GitHub (Microsoft)** | Checking `api.github.com/repos/kurozu-z/kurotify/releases/latest` for app updates and downloading releases/themes | On update check or when opening the Themes gallery |
+| **TuneMyMusic and music-account providers** | User-directed playlist and library transfer on the official TuneMyMusic website | When you open the Import tab on Windows or choose to visit the site in an external browser |
 
-Each third-party service processes requests under its own privacy policy. You can route all network traffic through your own HTTP, SOCKS4, or SOCKS5 proxy in **Settings → Proxy**.
+Each third-party service processes requests under its own privacy policy. Kurotify's native network requests can use the HTTP, SOCKS4, or SOCKS5 proxy configured in **Settings → Proxy**. Embedded websites and external browsers use their own networking and proxy settings.
+
+### TuneMyMusic import sessions
+
+On Windows, **Local files → Import** opens the official TuneMyMusic website in an isolated WebView2 InPrivate session. You choose the source, destination, sign-in details and transfer on that site. Temporary cookies and website storage may be used during sign-in. Kurotify does not read or collect your sign-in credentials, copy its own Spotify session to TuneMyMusic, or automate transfers. Leaving the import tab or closing the session discards the embedded browser session; Kurotify does not reuse the temporary profile.
+
+If a provider requires a standard browser, opening TuneMyMusic in a separate Edge InPrivate profile is an explicit user choice. That private browser is separate from Kurotify and your ordinary Edge profile; complete the transfer there and close all of its private windows to end that browser session. On other platforms the optional external link opens the official site in your browser, which follows its own cookie settings. Ending a local browser session does not revoke permissions granted to TuneMyMusic or providers, erase provider-side data, or change service limits. Their own terms and privacy policies apply.
 
 ## 5. Data Sharing & Sale
 

@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Effective Date:** December 30, 2026  
+**Effective Date:** December 31, 2026
 **Application:** Kurotify (Desktop Application & Discord Rich Presence App ID `1587763729053782019`)  
 **Developer:** Kurozu (Kurozu Heavy)  
 **Website:** [https://kurozu-z.github.io/kurotify/terms.html](https://kurozu-z.github.io/kurotify/terms.html)  
@@ -39,9 +39,10 @@ At your explicit request or configuration, Kurotify may connect directly from yo
 - **Spotify** (authentication, music catalog, audio streaming, Spotify Connect, and lyrics);
 - **Lyrics services** (such as LRCLIB or optional Spicy Lyrics API);
 - **Translation providers** (such as Google Translate, DeepL, Google Gemini, OpenAI, OpenRouter, Groq, or custom endpoints configured by you);
-- **GitHub Releases** (for checking and downloading signed/checksummed Software updates).
+- **GitHub Releases** (for checking and downloading checksummed Software updates);
+- **TuneMyMusic and selected music-account providers** (user-directed playlist/library transfer on TuneMyMusic's official site, through the optional Windows embedded browser or an external browser).
 
-Your use of any third-party service is governed solely by that provider's own terms and policies. Kurozu (Kurozu Heavy) is not responsible for the availability, accuracy, or policies of third-party services.
+Your use of any third-party service is governed solely by that provider's own terms and policies. Kurozu (Kurozu Heavy) is not responsible for the availability, accuracy, or policies of third-party services. TuneMyMusic is an independent service, not operated by or affiliated with Kurozu Heavy. You select and authorize transfers yourself on its website; its subscription rules, transfer limits and each account provider's sign-in requirements apply. Kurotify does not bypass those requirements.
 
 ## 6. Acceptable Use
 

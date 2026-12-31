@@ -1,22 +1,17 @@
-# Kurotify 0.2.3
+# Kurotify 0.2.4
 
-Quality-of-life update bringing silent background auto-updates with a top-bar **Restart to update** pill, curated AI model dropdowns for `[SLT]` Translator, cleaner custom theme backgrounds, a direct Spotify track button in Discord Rich Presence, and improved autoplay repeat handling after restart.
+Make Kurotify look more like your own player, keep unavailable library entries visible, and open TuneMyMusic directly from the Import tab.
 
-## What’s new
+## What's new
 
-- **Background Auto-Updates & Restart Pill:** Silent update checks on launch and every 4 hours with automatic background download (toggleable in Settings) and a one-click **Restart to update** button in the top toolbar.
-- **`[SLT]` Model Dropdowns & Retry Fix:** Curated model pickers for Gemini, OpenAI, OpenRouter, Custom OpenAI, and Ollama (plus custom model input), Gemini `-preview` fallback on 404, and reliable retry on the next track after any error.
-- **Pure Theme Backgrounds, Discord Link & Repeat Fix:** Removed top cover-glow bleed when using custom theme backgrounds, added **Match theme** to Spicy Lyrics backgrounds, replaced the Discord button with **Listen on Spotify**, and preserved single-track repeat locking across restarts.
+- **Custom backgrounds and player artwork:** Choose a local picture or animated GIF for each theme's window background, a default player cover, or an individual track. Supports GIF, PNG, JPEG and WebP files up to 32 MB, with background dimming and a GIF animation toggle. Your selected artwork is stored locally.
+- **Playlist transfer with TuneMyMusic:** On Windows, **Local files → Import** opens the official TuneMyMusic website in a separate temporary WebView2 session. Choose and authorize transfers yourself. For providers that require a standard browser, explicitly open the official site in a separate Edge InPrivate window; no embedded login session is transferred into that browser. Other platforms offer a link to the official website. TuneMyMusic's own limits and provider sign-in requirements still apply.
+- **Library display and update controls:** Missing or unavailable tracks stay visible in their playlist or liked-track positions and are shown dimmed instead of disappearing. The dedicated Settings → Updates section shows the installed version, check status and background-download toggle; manual checks can join an already-running startup check and display feedback.
+
+The Import tab does not automate sign-in, transfer accounts or bypass service limits. The initial TuneMyMusic page and private-session lifecycle were checked; successful authentication and transfer depend on the provider and the user's own authorization.
 
 ## Downloads
 
-| Platform | Files |
-| --- | --- |
-| **Windows x64** | `Kurotify-0.2.3-windows-x86_64-Setup.exe` (Setup installer) · `Kurotify-0.2.3-windows-x86_64.exe` (Portable) |
-| **macOS 12+ (Apple Silicon & Intel)** | `Kurotify-0.2.3-macos-universal.dmg` · `Kurotify-0.2.3-macos-universal.zip` |
-| **Linux x86_64 (glibc 2.39+)** | `.deb`, `.rpm`, Arch `.pkg.tar.zst`, `.AppImage`, `.tar.gz`, `.flatpak`, `.snap`, standalone binary |
-| **NixOS / Nix** | `nix run github:kurozu-z/kurotify` |
+Install the package for your platform from the assets attached to the published release. Windows and Linux builds may be available before the macOS universal packages finish; use the most recent verified macOS pair until they are attached.
 
-> macOS builds are ad-hoc signed. See [MACOS.md](https://github.com/kurozu-z/kurotify/blob/v0.2.3/MACOS.md#running-on-a-mac) for first-launch instructions or the one-line Terminal installer.
-
-[Full changelog](https://github.com/kurozu-z/kurotify/compare/v0.2.2...v0.2.3) · [Terms of Service](https://kurozu-z.github.io/kurotify/terms.html) · [Privacy Policy](https://kurozu-z.github.io/kurotify/privacy.html)
+In-app updates verify the published `SHA256SUMS.txt` checksums. See [installation documentation](README.md#download), [Privacy Policy](https://kurozu-z.github.io/kurotify/privacy.html) and [Terms of Service](https://kurozu-z.github.io/kurotify/terms.html).

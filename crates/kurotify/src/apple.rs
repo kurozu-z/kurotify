@@ -1097,6 +1097,7 @@ impl Desk {
             ctx.background().fill(Rect { min: vec2(SIDE, main_top), max: s.max + vec2(64., 64.) }, 0., tint);
         }
         ctx.background().fill(Rect { min: s.min - vec2(64., 64.), max: vec2(SIDE, s.bottom() + 64.) }, 0., tint.fade(0.4));
+        self.draw_custom_wall(ctx);
         if let Some(Page::Artist(a)) = held.as_deref() {
             self.photo_apple(ctx, main, a, tint, self.v.apple.held_scroll, shown * self.v.apple.held)
         }
@@ -3470,6 +3471,8 @@ impl Desk {
             let blue = !choosing && self.v.apple.line.as_ref().is_some_and(|l| l.2 == i && l.1 == t.uri && l.0 == list.uri);
             let face = if blue { picked_color(self.v.apple.bright) } else { Color::white(0.07 * hover).lerp(accent_color().fade(0.3), picked as u8 as f32) };
             let negative = if blue { ui.ctx.set_negative(false) } else { ui.ctx.negative() };
+            let row_opacity = ui.opacity;
+            if !t.playable { ui.opacity *= 0.46; }
             let muted = if blue { Color::white(0.8) } else { MUTED };
             ui.painter().fill(b.shrink2(vec2(0., 1.)), 6., face);
             if i + 1 < n {
@@ -3514,7 +3517,7 @@ impl Desk {
             let count = t.playcount.map(format_count).filter(|_| plays && !named);
             let lines = if below || kept { 1. } else if count.is_some() { down } else { 0. };
             let top = rect(b.left() + lead, mid - lerp(10., 18., lines), wide + 1., 20.);
-            text(ui, top, name, 13., Weight::Medium, if t.playable || !record { WHITE } else { FAINT });
+            text(ui, top, name, 13., Weight::Medium, WHITE);
             if t.explicit {
                 explicit(ui, top.right(), top.center().y);
             }
@@ -3585,6 +3588,7 @@ impl Desk {
             self.heart_apple(ui, id.with("like"), Rect::from_center_size(vec2(b.left() + time - 66., mid), vec2(26., 30.)), t, hover, 14., blue.then_some(Color::WHITE), true);
             right(ui, sub(b, time - 50., 0., 50., h), &if t.duration_ms == 0 { "–".into() } else { format_ms(t.duration_ms) }, 13., Weight::Regular, muted);
             let dots = glyph(ui, id.with("dots"), vec2(b.left() + w - 31., mid), 19., Icon::Ellipsis, tr("Song options"), 0.7, false).clicked();
+            ui.opacity = row_opacity;
             ui.ctx.set_negative(negative);
             // A click picks the line and a second one plays it. On the button the first one does, and so do
             // the keyboard and screen readers. That is the cover, and where there is none the number.

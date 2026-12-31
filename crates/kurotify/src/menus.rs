@@ -344,6 +344,7 @@ enum Do {
         blocked: bool,
     },
     Credits(Box<Track>),
+    PlayerCover(String, bool),
     Cover(String),
     CoverReset(String),
     Download(String),
@@ -813,6 +814,12 @@ impl Desk {
                         tr("Add to queue"),
                         Do::Queue(false),
                     ));
+                }
+                if !track.uri.is_empty() && !kurotify_player::is_speech(&track) {
+                    list.push(Entry::new(Icon::Palette, tr("Choose player cover"), Do::PlayerCover(track.uri.clone(), false)));
+                    if self.has_song_visual(&track.uri) {
+                        list.push(Entry::new(Icon::Undo, tr("Reset player cover"), Do::PlayerCover(track.uri.clone(), true)));
+                    }
                 }
                 if !local && offline::can_download(&track) {
                     if self
@@ -2277,6 +2284,7 @@ impl Desk {
                     }
                     self.save();
                 }
+                Do::PlayerCover(uri, reset) => self.song_visual(ctx, uri, reset),
                 Do::Credits(track) => self.open_credits(ctx, *track),
                 Do::Cover(u) => self.choose_playlist_cover(ctx, &u),
                 Do::CoverReset(u) => self.set_playlist_cover(ctx, &u, None),

@@ -494,6 +494,8 @@ impl Desk {
             friends: Default::default(),
             themes: Default::default(),
             picture: Default::default(),
+            studio: Default::default(),
+            transfer: Default::default(),
             updater: Default::default(),
             news: if user_data::OWN_NAME.is_none() { updater::News::startup() } else { None },
             v: View::default(),
@@ -545,9 +547,8 @@ impl Desk {
         d.v.transition_at = -1.;
         d.v.entered = -1.;
         d.jobs.history();
-        if user_data::OWN_NAME.is_none() {
-            d.updater.check(false)
-        }
+        #[cfg(not(any(test, feature = "lab")))]
+        d.updater.check(false);
         d
     }
     pub fn history_items(&self) -> Vec<RecentItem> {
@@ -2129,6 +2130,8 @@ impl Desk {
     pub fn tick(&mut self, ctx: &mut Context) {
         self.art.away = false;
         self.themes_tick(ctx);
+        self.visuals_tick(ctx);
+        self.transfer_tick(ctx);
         #[cfg(windows)]
         setup::handoff(ctx, &mut self.setup_child);
         if self.v.loading_since.is_none() && self.loading.contains_key(&self.route) {

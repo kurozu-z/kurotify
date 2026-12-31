@@ -2924,6 +2924,42 @@ fn parse_added_at(item: &Value) -> String {
         .to_string()
 }
 
+/// Keep an unavailable Spotify track in its original position, without turning
+/// episodes or empty responses with no identity into songs.
+fn collection_track(wrapper: &Value) -> Option<Track> {
+    let data = &wrapper["data"];
+    let uri = [wrapper.get("_uri"), wrapper.get("uri"), data.get("uri"), data.get("_uri")]
+        .into_iter().flatten().filter_map(Value::as_str).find(|s| !s.is_empty()).unwrap_or("");
+    if data["__typename"] == "Track" {
+        return Some(parse_track(data, uri));
+    }
+    if !uri.starts_with("spotify:track:") { return None; }
+    let mut t = parse_track(data, uri);
+    t.playable = false;
+    t.duration_ms = 0;
+    if t.title == "Unknown track" || t.title.is_empty() { t.title = "Unavailable track".into(); }
+    if t.artist_names == "Unknown artist" { t.artist_names.clear(); }
+    Some(t)
+}
+
+#[test]
+fn unavailable_collection_entries_keep_their_position() {
+    let gone = serde_json::json!({"_uri":"spotify:track:missing","data":{"__typename":"NotFound"}});
+    let track = collection_track(&gone).unwrap();
+    assert!(!track.is_playable());
+    assert_eq!(track.title,"Unavailable track");
+    let limited = serde_json::json!({"data":{"__typename":"Track","name":"On hold","uri":"spotify:track:b","playability":{"playable":false},"duration":{"totalMilliseconds":120000}}});
+    let mut page = PlaylistPage::default();
+    let pl = serde_json::json!({"content":{"items":[
+        {"uid":"a","itemV2":gone},{"uid":"b","itemV2":limited},
+        {"uid":"c","itemV2":{"_uri":"spotify:episode:ep","data":null}}
+    ]}});
+    assert_eq!(parse_graphql_playlist_page(&pl, &mut page), 3);
+    assert_eq!(page.uids, ["a", "b"]);
+    assert_eq!(page.tracks.len(),2);
+    assert!(!page.tracks[1].playable && page.tracks[1].duration_ms>0);
+}
+
 /// Appends tracks/uids from one `fetchPlaylist` page. Returns the raw item count
 /// (including non-track episodes) used to advance the offset.
 pub fn parse_graphql_playlist_page(pl: &Value, page: &mut PlaylistPage) -> usize {
@@ -2933,18 +2969,7 @@ pub fn parse_graphql_playlist_page(pl: &Value, page: &mut PlaylistPage) -> usize
         .map(|a| a.as_slice())
         .unwrap_or(&[]);
     for it in items {
-        let Some(data) = it.pointer("/itemV2/data") else {
-            continue;
-        };
-        if data.get("__typename").and_then(|t| t.as_str()) != Some("Track") {
-            continue;
-        }
-        let fallback = data
-            .get("uri")
-            .and_then(|u| u.as_str())
-            .or_else(|| it.pointer("/itemV2/data/uri").and_then(|u| u.as_str()))
-            .unwrap_or("");
-        let mut track = parse_track(data, fallback);
+        let Some(mut track) = collection_track(&it["itemV2"]) else { continue };
         track.added_at = parse_added_at(it);
         if track.art.sources.is_empty() && !page.art.sources.is_empty() {
             // keep empty so the loader can fall back to the first track's art
@@ -3045,17 +3070,7 @@ async fn fetch_graphql_library_tracks(pf: &Pathfinder) -> Result<Vec<Track>, Spo
             .map(|a| a.as_slice())
             .unwrap_or(&[]);
         for it in items {
-            let Some(data) = it.pointer("/track/data") else {
-                continue;
-            };
-            if data.get("__typename").and_then(|t| t.as_str()) != Some("Track") {
-                continue;
-            }
-            let fallback = it
-                .pointer("/track/_uri")
-                .and_then(|u| u.as_str())
-                .unwrap_or("");
-            let mut track = parse_track(data, fallback);
+            let Some(mut track) = collection_track(&it["track"]) else { continue };
             track.added_at = parse_added_at(it);
             tracks.push(track);
         }

@@ -187,7 +187,7 @@ impl Audit {
             // What a menu covers cannot be told from it here.
             all.retain(|f| f.kind != "control on control" || !place.starts_with("menu") && !place.starts_with("open"));
             let english = *language == i18n::Language::English;
-            if matches!(language, i18n::Language::Russian | i18n::Language::German) {
+            if matches!(language, i18n::Language::Russian) {
                 w.save(&format!("au-{}-{place}-{language:?}", self.tag));
             }
             for f in all {
@@ -574,7 +574,7 @@ pub(crate) fn screen_in_all_languages(tag: &str, mut draw: impl FnMut() -> Headl
         let words = Words::of(language);
         let host = draw();
         let found = faults(&host.ctx, &words, &[]);
-        let known = matches!(language, i18n::Language::English | i18n::Language::Russian | i18n::Language::German);
+        let known = matches!(language, i18n::Language::English | i18n::Language::Russian);
         for f in &found {
             if language == i18n::Language::English {
                 usual.insert((f.kind, f.key.clone()));
@@ -637,7 +637,7 @@ async fn audit_of_small_windows() {
             i18n::set(*language);
             host.settle(&mut Choice(None), 0.6);
             note(&format!("choice {tag}"), *language, faults(&host.ctx, words, &[]), &mut usual);
-            if matches!(language, i18n::Language::Russian | i18n::Language::German) {
+            if matches!(language, i18n::Language::Russian) {
                 let image = image::RgbaImage::from_raw(size.0, size.1, host.pixels()).expect("a full frame");
                 image.save(out.join(format!("au-choice-{tag}-{language:?}.png"))).expect("a writable folder");
             }

@@ -7183,7 +7183,7 @@ async fn keys_of_the_listener() {
     assert!(w.node("Default keys").is_none() && w.node("Mute, M").is_some() && w.node("Lyrics, L").is_some());
     for size in [SMALL, WIDE] {
         let mut w = Walk::playing(size).await;
-        crate::i18n::set(crate::i18n::Language::German);
+        crate::i18n::set(crate::i18n::Language::Russian);
         w.go(Route::Settings).await;
         w.scroll_to(&format!("{}, {}", tr("Play or pause"), tr("Space")), 200.).await;
         w.save(&format!("93-keys-{}", size.0));
@@ -9678,4 +9678,251 @@ async fn a_theme_puts_a_picture_behind_the_window() {
         std::fs::remove_file(folder.join(file)).unwrap()
     }
     css::set_theme(Default::default(), false);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a GPU and KUROTIFY_FIXTURE with isolated app data"]
+async fn local_appearance_and_import() {
+    let mut w = Walk::playing((1280, 812)).await;
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.appearance = Appearance::Dark;
+    w.at(Vec2::ZERO);
+    w.adjust().await;
+    let folder = PathBuf::from(std::env::var("KUROTIFY_FIXTURE").unwrap()).join("art");
+    for (tab, name, shot) in [(0, "ferry.jpg", "background"), (1, "oda.jpg", "covers"), (2, "arcade.jpg", "track")] {
+        w.desk().studio.tab = tab;
+        w.app.0.choose_visual(&mut w.host.ctx, Some(folder.join(name)));
+        w.wait().await;
+        w.wait().await;
+        assert!(w.desk().studio.loaded_for_test(tab));
+        w.save(shot);
+    }
+    w.go(Route::Files).await;
+    w.desk().v.files_tab = 2;
+    w.wait().await;
+    w.save("import");
+    w.desk().transfer.fixture_library();
+    w.wait().await;
+    w.save("selection");
+    w.app.0.extra.language = Some(i18n::Language::Russian);
+    let r = Route::item(LIKED);
+    w.go(r.clone()).await;
+    if let Some(Page::List(l)) = w.desk().pages.get_mut(&r).and_then(Arc::get_mut) {
+        if let Some(track) = l.tracks.get_mut(1) { track.playable = false; }
+    }
+    w.wait().await;
+    w.save("unavailable");
+    w.go(Route::Settings).await;
+    for ok in [false, true] {
+        w.desk().updater.fixture_check(ok);
+        w.desk().updater.check_now();
+        w.wait().await;
+        let key = if ok { "Kurotify is up to date" } else { "Couldn’t check for updates" };
+        assert_eq!(w.desk().updater.summary(), tr(key));
+    }
+    w.save("updates");
+}
+
+
+/// Exercises only metadata selection. Never start playback, authorization or a write.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a GPU, KUROTIFY_FIXTURE and an isolated app data folder"]
+async fn soundcloud_profile_preimport_review() {
+    assert!(fixture::active(), "use an offline metadata fixture");
+    let mut w = Walk::new((1280, 850)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().extra.appearance = Appearance::Dark;
+    w.desk().v.pane = Pane::None;
+    w.go(Route::Files).await;
+    w.desk().v.files_tab = 2;
+    w.desk().transfer.fixture_profile();
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    w.save("profile-import-01-selection");
+    if w.find(tr("Deselect all")).is_none() {
+        w.click(tr("Select all"));
+        w.wait().await;
+    }
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 3);
+    w.click(tr("Deselect all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 0);
+    w.click(tr("Select all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 3);
+
+    // Seed review directly: the lab must not search an actual Spotify account.
+    w.desk().transfer.fixture_profile_review();
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 2);
+    w.save("profile-import-02-matches");
+    let track = format!("{} 1", tr("Import track"));
+    w.click(&track);
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    w.click(&track);
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 2);
+    // Intentionally stop before the final confirmation button.
+}
+
+
+/// Render the chooser against the user's explicitly supplied, metadata-only TSV
+/// or saved page. Do not expose track titles in the screenshot, contact a source
+/// service, sign in, attempt matching, or submit a write.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a GPU and an explicitly supplied public metadata-only fixture"]
+async fn soundcloud_real_profile_snapshot_review() {
+    assert!(fixture::active(), "use an offline metadata fixture");
+    let path = std::env::var_os("KUROTIFY_PROFILE_SNAPSHOT_TEST_FILE").expect("fixture path");
+    let url = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_URL").expect("public source URL");
+    let count: usize = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_COUNT")
+        .expect("fixture row count").parse().expect("integer count");
+    let mut w = Walk::new((1280, 850)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().extra.appearance = Appearance::Dark;
+    w.desk().v.pane = Pane::None;
+    w.go(Route::Files).await;
+    w.desk().v.files_tab = 2;
+    let parsed = w.desk().transfer.fixture_profile_snapshot(&PathBuf::from(path), &url)
+        .expect("parse public metadata snapshot");
+    assert_eq!(parsed, count, "the chooser must show every parsed source row");
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    if w.find(tr("Deselect all")).is_none() {
+        w.click(tr("Select all"));
+        w.wait().await;
+    }
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    w.save("profile-import-real-snapshot");
+    w.click(tr("Deselect all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 0);
+    // Deliberately do not open review: this test exercises only local ingestion.
+}
+
+
+/// Feed the browser receiver a V1 envelope built from the same local metadata
+/// TSV. This tests the receiving path, not browser extraction or a live account.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a GPU and an explicitly supplied metadata-only TSV fixture"]
+async fn soundcloud_real_metadata_browser_envelope() {
+    assert!(fixture::active(), "use an offline metadata fixture");
+    let path = std::env::var_os("KUROTIFY_PROFILE_SNAPSHOT_TEST_FILE").expect("fixture path");
+    let source = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_URL").expect("public source URL");
+    let count: usize = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_COUNT")
+        .expect("fixture row count").parse().expect("integer count");
+    let raw = std::fs::read_to_string(path).expect("local metadata-only TSV");
+    let mut rows = raw.trim_start_matches('\u{feff}').lines().filter(|s| !s.trim().is_empty());
+    assert!(rows.next() == Some("artist\ttitle"), "metadata header");
+    let tracks = rows.map(|line| {
+        let (artist, title) = line.split_once('\t').expect("metadata columns");
+        serde_json::json!({"artist": artist, "title": title})
+    }).collect::<Vec<_>>();
+    assert_eq!(tracks.len(), count);
+    let payload = format!("KUROTIFY_VISIBLE_METADATA_V1\n{}", serde_json::json!({
+        "source_url": source, "tracks": tracks, "playlists": []
+    }));
+    let mut w = Walk::new((1280, 850)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().extra.appearance = Appearance::Dark;
+    w.desk().v.pane = Pane::None;
+    w.go(Route::Files).await;
+    w.desk().v.files_tab = 2;
+    let wrong_scope = format!("{}/sets", source.strip_suffix("/likes").expect("canonical likes page"));
+    assert!(w.desk().transfer.fixture_browser_capture(&payload, &wrong_scope).is_err());
+    let parsed = w.desk().transfer.fixture_browser_capture(&payload, &source)
+        .expect("accept metadata-only V1 envelope");
+    assert_eq!(parsed, count);
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    w.save("profile-import-browser-envelope");
+    w.click(tr("Deselect all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 0);
+    w.click(tr("Select all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    // No clipboard reads, live browser, matching, playback or account writes.
+}
+
+
+/// Offline ingest of a separately captured native WebView metadata proof.
+/// Compare every pair with the independent visible-list TSV, without printing
+/// any private preference or changing an account. The old proof's order is
+/// alphabetical by link, so this checks its exact multiset rather than order.
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "requires a GPU, a locally supplied WebView proof and metadata TSV"]
+async fn soundcloud_native_webview_proof_review() {
+    assert!(fixture::active(), "use an offline metadata fixture");
+    let proof = std::env::var_os("KUROTIFY_NATIVE_PROFILE_PROOF_FILE").expect("WebView proof path");
+    let tsv = std::env::var_os("KUROTIFY_PROFILE_SNAPSHOT_TEST_FILE").expect("fixture path");
+    let source = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_URL").expect("public source URL");
+    let count: usize = std::env::var("KUROTIFY_PROFILE_SNAPSHOT_TEST_COUNT")
+        .expect("fixture row count").parse().expect("integer count");
+    let mut capture: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(proof).expect("local native metadata proof")
+    ).expect("native metadata JSON");
+    assert!(capture["source_url"].as_str() == Some(source.as_str()), "proof scope mismatch");
+    let tracks = capture["tracks"].as_array().expect("track metadata");
+    let observed = tracks.iter().map(|row| {
+        let artist = row["artist"].as_str().expect("metadata column");
+        let title = row["title"].as_str().expect("metadata column");
+        assert!(row.as_object().is_some_and(|o| o.len()==2));
+        (artist.to_owned(), title.to_owned())
+    }).collect::<Vec<_>>();
+    assert_eq!(observed.len(), count);
+    let raw = std::fs::read_to_string(tsv).expect("local reference metadata");
+    let mut rows = raw.trim_start_matches('\u{feff}').lines().filter(|s| !s.trim().is_empty());
+    assert!(rows.next() == Some("artist\ttitle"), "metadata header");
+    let reference = rows.map(|row| {
+        let (artist, title) = row.split_once('\t').expect("metadata columns");
+        (artist.to_owned(), title.to_owned())
+    }).collect::<Vec<_>>();
+    assert_eq!(reference.len(), count);
+    let mut observed_sorted = observed;
+    let mut reference_sorted = reference;
+    observed_sorted.sort(); reference_sorted.sort();
+    assert!(observed_sorted == reference_sorted, "native metadata pairs mismatch");
+    // Normalize only the historical proof's wire schema. The independent TSV
+    // confirms completeness of this fixture; do not claim completeness in live
+    // scans without corresponding evidence.
+    if capture.get("playlists").is_none() { capture["playlists"] = serde_json::json!([]); }
+    if capture.get("complete").is_none() { capture["complete"] = serde_json::json!(true); }
+    let payload = capture.to_string();
+    let mut w = Walk::new((1280, 850)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().extra.appearance = Appearance::Dark;
+    w.desk().v.pane = Pane::None;
+    w.go(Route::Files).await;
+    w.desk().v.files_tab = 2;
+    let wrong_scope = format!("{}/sets", source.strip_suffix("/likes").expect("canonical likes page"));
+    assert!(w.desk().transfer.fixture_native_capture(&payload, &wrong_scope).is_err());
+    let parsed = w.desk().transfer.fixture_native_capture(&payload, &source)
+        .expect("accept real native metadata proof");
+    assert_eq!(parsed, count);
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    w.save("profile-import-native-webview-proof");
+    w.click(tr("Deselect all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 0);
+    w.click(tr("Select all"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
+    // Stop before matching and any account write.
 }

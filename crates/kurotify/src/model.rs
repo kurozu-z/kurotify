@@ -745,6 +745,8 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    pub theme_media: HashMap<String, crate::visuals::Style>,
     /// Version of the interface. `None` until the listener has chosen one.
     pub skin: Option<Skin>,
     #[serde(default)]

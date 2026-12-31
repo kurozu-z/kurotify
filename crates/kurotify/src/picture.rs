@@ -33,7 +33,7 @@ fn read(path: &Path) -> Option<Pixels> {
     Some((image.width(), image.height(), image.into_raw()))
 }
 /// The part of a picture that fills `a` without changing its shape.
-fn cover(aspect: f32, a: Rect) -> Rect {
+pub(crate) fn cover(aspect: f32, a: Rect) -> Rect {
     let k = a.width() / a.height().max(1.) / aspect.max(0.01);
     let (w, h) = if k < 1. { (k, 1.) } else { (1., 1. / k) };
     rect((1. - w) * 0.5, (1. - h) * 0.5, w, h)

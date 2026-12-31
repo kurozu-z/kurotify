@@ -213,6 +213,8 @@ pub fn sound() -> Option<Vec<u8>> {
 }
 fn list(uri: &str, title: &str, owner: &str, description: &str, cover: Option<&str>, tracks: Vec<Track>) -> Page {
     Page::List(PlaylistPage {
+        members: Default::default(),
+        added_by: Default::default(),
         uri: uri.into(),
         title: title.into(),
         owner: owner.into(),
@@ -496,7 +498,7 @@ fn build(r: &Route) -> Option<Page> {
             recent_artists: ARTISTS.iter().take(6).map(artist_card).collect(),
             ..Default::default()
         })),
-        Route::Files | Route::Themes | Route::Theme(_) => None,
+        Route::Files | Route::Themes | Route::Theme(_) | Route::SpicyLyrics => None,
     }
 }
 const MOODS: [&str; 16] = ["Fast", "Sad", "Aggressive", "Energetic", "Rap", "Alternative Pop", "Dark", "Alternative Rock", "Happy", "Chill", "Indie", "Melancholic", "Party", "Acoustic", "Dream Pop", "Electronic"];

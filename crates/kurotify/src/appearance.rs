@@ -144,6 +144,8 @@ impl Desk {
             let skin = self.extra.skin.unwrap_or_default();
             section_title(ui, Skin::ALL.iter().find(|s| s.0 == skin).map_or("", |s| s.1));
             self.say(ui, tr("These settings belong to the theme in use. Every theme has its own."));
+            self.custom_visuals(ui);
+            ui.space(12.);
             self.theme_settings(ui);
             ui.space(18.);
             self.shape_editor(ui, skin);

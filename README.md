@@ -26,7 +26,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8A63FF?style=flat-square" alt="MIT license"></a>
 </p>
 
-Kurotify is a fast, native Spotify client built in Rust with its own playback engine, hardware-accelerated Liquid Glass UI, and zero browser or Electron overhead. Works with both **Spotify Free** and **Spotify Premium** accounts — including **Lossless FLAC (up to 24-bit)**, **Spotify AI DJ**, **AutoMix**, **Spicy Lyrics** with real-time multi-provider translation, a **±12 dB AutoGenre Equalizer**, **Dynamic Island Visualizer**, **animated Canvas**, and official **Discord Rich Presence**.
+Kurotify is a fast, native Spotify client built in Rust with its own playback engine, hardware-accelerated Liquid Glass UI without an Electron shell. The optional Windows Import tab alone uses WebView2 to display TuneMyMusic. Works with both **Spotify Free** and **Spotify Premium** accounts — including **Lossless FLAC (up to 24-bit)**, **Spotify AI DJ**, **AutoMix**, **Spicy Lyrics** with real-time multi-provider translation, a **±12 dB AutoGenre Equalizer**, **Dynamic Island Visualizer**, **animated Canvas**, and official **Discord Rich Presence**.
 
 > Kurotify is an independent project by **Kurozu (Kurozu Heavy)** and is not affiliated with Spotify AB or Discord Inc. No official Spotify desktop app is required.
 
@@ -193,6 +193,8 @@ Flatpak (`.flatpak`) and Snap (`.snap`) bundles are also attached to releases. S
 | **±12 dB Equalizer & DSP** | 6/12-band Basic/Pro EQ (`±12 dB`), direct numeric dB input, **AutoGenre EQ** for Spotify & local files, auto preamp, limiter, real-time spectrum, and audio effects (`Underwater`, `Underwater Wave`, `Lo-Fi`, `Telephone`, `Echo`, `Chorus`, `Reverb`) |
 | **Dynamic Island Visualizer** | 60 FPS beat-reactive spectrum capsule with rolling AGC and spring physics in both the top toolbar and floating mini-player |
 | **Liquid Glass & Themes** | Minimalist frosted dark **Liquid Glass** default, plus Spotify & Apple Music layouts, 12 liquid-glass wave app icons, color theme gallery, and Custom CSS |
+| **Local visual studio (0.2.4)** | Per-theme window background and default player artwork, individual track artwork overrides, local GIF/PNG/JPG/WebP files, background dimming and a GIF animation toggle |
+| **Playlist transfer (0.2.4)** | **Local files → Import** opens the official TuneMyMusic site in a temporary WebView2 session on Windows; sign in and choose transfers yourself. If a provider needs a full browser, open a separate Edge InPrivate window. Other platforms offer an explicit link to the official site. TuneMyMusic's limits apply. |
 | **Canvas & Built-in Tools** | Full-bleed animated **Canvas** loops on Windows, Linux, and macOS (pure-Rust H.264), **Release Date** display, **True Shuffle**, **Play Random**, **Find Duplicates**, and **Syncify** settings backup |
 | **Desktop Native** | System media keys (SMTC / MPRIS2 / macOS Now Playing), global hotkeys, tray support, **English & Russian** (first-launch language picker), HTTP/SOCKS4/SOCKS5 proxy, and SHA-256 verified auto-updates |
 
@@ -206,8 +208,8 @@ Kurotify ships in two Windows builds — choose whichever fits your workflow:
   <img src="docs/screenshots/setup.png" alt="Kurotify Setup — native Liquid Glass Windows installer" width="460">
 </p>
 
-- **`Kurotify-0.2.2-windows-x86_64-Setup.exe` (Recommended):** Opens the native Liquid Glass **Kurotify Setup** wizard (identical to **Settings → Install setup version**). Installs into `%LOCALAPPDATA%\Programs\Kurotify` (or any drive/folder you choose), creates Start menu & optional Desktop shortcuts, registers in Windows *Installed apps*, and supports clean one-click uninstall while keeping your settings and login.
-- **`Kurotify-0.2.2-windows-x86_64.exe` (Portable):** Zero installation — run directly from any folder. You can always upgrade to the installed version later via **Settings → Install setup version**.
+- **`Kurotify-<version>-windows-x86_64-Setup.exe` (Recommended):** Opens the native Liquid Glass **Kurotify Setup** wizard (identical to **Settings → Install setup version**). Installs into `%LOCALAPPDATA%\Programs\Kurotify` (or any drive/folder you choose), creates Start menu & optional Desktop shortcuts, registers in Windows *Installed apps*, and supports clean one-click uninstall while keeping your settings and login.
+- **`Kurotify-<version>-windows-x86_64.exe` (Portable):** Zero installation — run directly from any folder. You can always upgrade to the installed version later via **Settings → Install setup version**.
 
 In-app updates verify `SHA256SUMS.txt` automatically and update `Kurotify.exe` in place.
 
@@ -240,7 +242,7 @@ cargo test --locked --workspace
 
 ## Legal, Privacy & Verification
 
-Kurotify collects **zero telemetry** and stores all tokens, caches, and preferences locally on your device (encrypted via Windows DPAPI, macOS Keychain, or user-only Unix file permissions).
+Kurotify collects **zero telemetry** and stores its own session credentials, caches, preferences and selected theme images locally on your device (credentials are protected by Windows DPAPI, macOS Keychain, or user-only Unix file permissions). The optional TuneMyMusic page is an independent third-party website: you control sign-in and transfer choices, transient WebView2 session data is discarded on close, and the service's own policies apply.
 
 | Document | Web Page (GitHub Pages) | Repository Markdown |
 | --- | --- | --- |

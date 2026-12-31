@@ -574,6 +574,10 @@ impl Desk {
             return self.cover(ui, a, &ImageSet::default(), false, Icon::Heart);
         };
         let x = self.track_change(ui);
+        if t.narration.is_none() && self.draw_custom_cover(ui, a) {
+            if self.audio.is_suggested(&t.uri) { suggested_badge(ui, a); }
+            return;
+        }
         let old = self.v.bar_old.clone().filter(|_| x < 0.5);
         if x >= 1. {
             if t.narration.is_some() { dj::artwork(ui, a, &self.audio) } else { self.cover(ui, a, &t.art, false, Icon::Music) }

@@ -178,9 +178,26 @@ pub fn pick_image() -> Option<String> {
 #[cfg(all(not(windows), not(target_os = "macos")))]
 pub fn pick_image() -> Option<String> {
     dialog(
-        &["--file-selection", "--file-filter=Images | *.png *.jpg *.jpeg"],
-        &["--getopenfilename", ".", "*.png *.jpg *.jpeg"],
+        &["--file-selection", "--file-filter=Images | *.png *.jpg *.jpeg *.gif *.webp"],
+        &["--getopenfilename", ".", "*.png *.jpg *.jpeg *.gif *.webp"],
     )
+}
+
+/// Choose a playlist export, using the same platform dialog as artwork.
+pub fn pick_list() -> Option<String> {
+    #[cfg(windows)]
+    { pick_image() }
+    #[cfg(target_os = "macos")]
+    {
+        let out = std::process::Command::new("osascript")
+            .args(["-e", "POSIX path of (choose file)"]).output().ok()?;
+        out.status.success().then(|| printed(&out.stdout))?
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
+    {
+        dialog(&["--file-selection", "--file-filter=Playlist | *.csv *.tsv *.txt *.json"],
+               &["--getopenfilename", ".", "*.csv *.tsv *.txt *.json"])
+    }
 }
 
 /// Whether the listener uses light windows. The app has windows of its own look, so the system

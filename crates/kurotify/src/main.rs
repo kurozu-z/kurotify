@@ -49,6 +49,8 @@ mod offline;
 mod pace;
 mod pages;
 mod picture;
+mod visuals;
+mod transfer;
 mod playback;
 mod proxy;
 mod session;
@@ -228,6 +230,8 @@ impl Kurotify {
     /// Everything that is quick. The slow rest is in `closed`, once the window is gone.
     fn shutdown(&mut self) {
         if let Some(d) = self.desk.as_mut() {
+            #[cfg(windows)]
+            d.transfer.close_tunemymusic(true);
             d.save();
             d.player.stop();
             if let Some(r) = &d.presence {
@@ -703,6 +707,8 @@ impl App for Kurotify {
         self.measure_display();
     }
     fn window_dropped(&mut self) {
+        #[cfg(windows)]
+        if let Some(d)=self.desk.as_mut() {d.transfer.cancel_native();d.transfer.close_tunemymusic(true);}
         self.window = None;
         self.css.clear_window();
         self.mini = mini::MiniWindow::default();
@@ -841,6 +847,8 @@ impl App for Kurotify {
                 }
             }
             d.windows(self.window.as_deref());
+            #[cfg(windows)]
+            d.transfer_tunemymusic_view(ctx,self.window.as_deref(),!self.mini.active());
             d.copy_debug_info(ctx, self.window.as_deref(), info);
             d.share(ctx, self.window.as_deref());
             if d.v.logout {
@@ -890,6 +898,10 @@ impl App for Kurotify {
             if p.is_dir() {
                 d.add_folder(p.to_string_lossy().into_owned());
                 d.go_local()
+            } else if visuals::supported(p) && matches!(d.route, Route::Themes) && d.themes.adjusting {
+                d.choose_visual(ctx, Some(p.to_owned()))
+            } else if p.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "csv" | "tsv" | "txt") || e.eq_ignore_ascii_case("json") && matches!(d.route, Route::Files) && d.v.files_tab == 2) {
+                d.dropped_list(ctx, p)
             } else if local_files::is_audio_file(p) {
                 d.add_file(p);
                 d.go_local()
@@ -901,6 +913,8 @@ impl App for Kurotify {
         }
     }
     fn close_requested(&mut self, ctx: &mut Context) -> bool {
+        #[cfg(windows)]
+        if let Some(d)=self.desk.as_mut() {d.transfer.close_tunemymusic(true);}
         if self.mini.active()
             && !tray::exiting()
             && self.desk.as_ref().is_none_or(|d| !d.updater.installed && !d.updater.restarting())
@@ -1096,6 +1110,8 @@ struct Desk {
     friends: friends::FriendsState,
     themes: themes::Themes,
     picture: picture::Picture,
+    studio: visuals::Studio,
+    transfer: transfer::Transfer,
     updater: updater::Updater,
     news: Option<updater::News>,
     v: View,

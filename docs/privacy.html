@@ -30,18 +30,18 @@
           <div class="badge">Privacy · Zero Telemetry</div>
           <h1>Privacy Policy</h1>
           <div class="meta">
-            <span><strong>Effective Date:</strong> December 30, 2026</span>
+            <span><strong>Effective Date:</strong> December 31, 2026</span>
             <span><strong>Controller:</strong> Kurozu (Kurozu Heavy)</span>
             <span><strong>Software:</strong> Kurotify Desktop Client</span>
           </div>
         </div>
 
         <div class="highlight-box">
-          <strong>Zero Telemetry Guarantee:</strong> Kurozu (Kurozu Heavy) does <strong>not</strong> collect, store, track, sell, or transmit your personal data to any developer-operated server. Everything stays strictly local on your device.
+          <strong>Zero Telemetry Guarantee:</strong> Kurozu (Kurozu Heavy) does <strong>not</strong> collect, store, track, sell, or transmit your personal data to any developer-operated server. Kurotify has no developer-operated analytics backend. Third-party services receive the data needed for the features you choose.
         </div>
 
         <h2>1. Overview</h2>
-        <p>This Privacy Policy explains how <strong>Kurotify</strong>, developed by <strong>Kurozu (Kurozu Heavy)</strong>, handles data on your device and when interacting with external services, including Discord Rich Presence.</p>
+        <p>This Privacy Policy explains how <strong>Kurotify</strong>, developed by <strong>Kurozu (Kurozu Heavy)</strong>, handles data on your device and when interacting with external services, including Discord Rich Presence and the optional TuneMyMusic import website.</p>
         <ul>
           <li>No telemetry, analytics, advertising SDKs, or remote crash-reporting services are embedded in Kurotify.</li>
           <li>Kurozu Heavy operates <strong>no backend servers</strong> that collect user accounts, credentials, Discord profiles, or listening history.</li>
@@ -59,6 +59,7 @@
           <li><strong>Encrypted session tokens (<code>session.json</code>):</strong> Protected with <strong>Windows DPAPI</strong> on Windows, the <strong>macOS login Keychain</strong> on macOS, and user-only (<code>0600</code>) permissions on Linux.</li>
           <li><strong>Preferences &amp; optional keys:</strong> UI configuration, EQ presets, proxy credentials (encrypted identically to sessions), and optional lyrics/translation API keys you enter.</li>
           <li><strong>Local caches:</strong> Audio segments, cover images, and lyrics/translation cache (<code>slt-cache</code>) to reduce network traffic.</li>
+          <li><strong>Custom theme artwork (<code>theme-media</code>):</strong> Copies of your selected background and player cover images and their local associations. Kurotify does not upload these files.</li>
           <li><strong>Local diagnostic log (<code>connect.log</code>):</strong> Rotating log capped at 64 KiB for troubleshooting; excludes tokens, device IDs, and track names, and is never uploaded automatically.</li>
         </ul>
 
@@ -72,7 +73,7 @@
         </ul>
 
         <h2>4. Direct Third-Party Network Connections</h2>
-        <p>Kurotify connects directly from your device to the external services required for features you use (with optional full HTTP/SOCKS4/SOCKS5 proxy routing):</p>
+        <p>Kurotify connects directly from your device to the external services required for features you use. The optional HTTP/SOCKS4/SOCKS5 proxy applies to native app requests; embedded and external browsers use their own networking settings:</p>
 
         <table class="info-table">
           <thead>
@@ -103,8 +104,17 @@
               <td>Checking latest release metadata, downloading SHA-256 verified updates &amp; community themes</td>
               <td>On update check or opening Themes gallery</td>
             </tr>
+            <tr>
+              <td><strong>TuneMyMusic and music-account providers</strong></td>
+              <td>User-directed transfer of playlists and library on the official site</td>
+              <td>When you open Import on Windows or choose the external website</td>
+            </tr>
           </tbody>
         </table>
+
+        <h3>TuneMyMusic private import sessions</h3>
+        <p>On Windows, Import opens the official TuneMyMusic site in an isolated WebView2 InPrivate session. You choose your accounts, sign in and authorize transfers on the provider’s website. Temporary cookies may be used while the session is open; Kurotify does not read your credentials, hand over its Spotify session or automate transfers. Leaving the Import tab or closing the session discards the embedded browser session, and Kurotify does not reuse that temporary profile.</p>
+        <p>When you explicitly choose the separate Edge InPrivate browser, complete your transfer there and close all of its private windows to end that browser session. The external profile is separate from your ordinary Edge profile and Kurotify. Other platforms open the official site externally using your browser’s cookie settings. Closing a local browser session does not revoke service permissions, erase provider-side records, or reset TuneMyMusic’s limits.</p>
 
         <h2>5. Data Sharing &amp; Sale</h2>
         <p>Because Kurozu (Kurozu Heavy) collects zero user data, we <strong>never sell, rent, share, or disclose</strong> personal data to any third party.</p>
@@ -135,18 +145,18 @@
           <div class="badge">Приватность · Без телеметрии</div>
           <h1>Политика конфиденциальности</h1>
           <div class="meta">
-            <span><strong>Дата вступления в силу:</strong> 30 декабря 2026 г.</span>
+            <span><strong>Дата вступления в силу:</strong> 31 декабря 2026 г.</span>
             <span><strong>Разработчик:</strong> Kurozu (Kurozu Heavy)</span>
             <span><strong>Приложение:</strong> Десктопный клиент Kurotify</span>
           </div>
         </div>
 
         <div class="highlight-box">
-          <strong>Гарантия отсутствия телеметрии:</strong> Kurozu (Kurozu Heavy) <strong>не собирает, не хранит, не отслеживает и не продаёт</strong> ваши персональные данные. У приложения нет собственных серверов аналитики — все данные остаются локально на вашем устройстве.
+          <strong>Гарантия отсутствия телеметрии:</strong> Kurozu (Kurozu Heavy) <strong>не собирает, не хранит, не отслеживает и не продаёт</strong> ваши персональные данные. У приложения нет собственных серверов аналитики. Сторонние сервисы получают данные, необходимые для выбранных вами функций.
         </div>
 
         <h2>1. Общие положения</h2>
-        <p>Настоящая Политика конфиденциальности описывает, как <strong>Kurotify</strong> от <strong>Kurozu (Kurozu Heavy)</strong> обрабатывает данные на вашем устройстве и при работе со сторонними сервисами, включая Discord Rich Presence.</p>
+        <p>Настоящая Политика конфиденциальности описывает, как <strong>Kurotify</strong> от <strong>Kurozu (Kurozu Heavy)</strong> обрабатывает данные на вашем устройстве и при работе со сторонними сервисами, включая Discord Rich Presence и дополнительный сайт импорта TuneMyMusic.</p>
         <ul>
           <li>В Kurotify нет телеметрии, рекламных SDK, аналитики и автоматической отправки краш-репортов.</li>
           <li>Kurozu Heavy не содержит серверов, собирающих токены, историю прослушиваний, профили Discord или локальные файлы.</li>
@@ -163,6 +173,7 @@
           <li><strong>Зашифрованная сессия (<code>session.json</code>):</strong> защищена с помощью <strong>Windows DPAPI</strong> в Windows, системного <strong>Keychain</strong> в macOS и прав доступа только для владельца (<code>0600</code>) в Linux.</li>
           <li><strong>Настройки и опциональные ключи:</strong> параметры интерфейса, пресеты эквалайзера, зашифрованные пароли прокси и введённые вами API-ключи переводчиков/текстов.</li>
           <li><strong>Локальный кэш:</strong> кэш аудио, обложек и переводов текстов (<code>slt-cache</code>).</li>
+          <li><strong>Изображения тем (<code>theme-media</code>):</strong> копии выбранных вами фонов и обложек плеера и их локальные привязки. Kurotify не загружает эти файлы на сервер.</li>
           <li><strong>Локальный лог (<code>connect.log</code>):</strong> кольцевой лог до 64 КБ для диагностики; не содержит токенов, ID устройств и названий треков и никогда не отправляется автоматически.</li>
         </ul>
 
@@ -176,7 +187,7 @@
         </ul>
 
         <h2>4. Прямые подключения к сторонним сервисам</h2>
-        <p>Kurotify обращается напрямую с вашего устройства к сервисам, нужным для используемых вами функций (поддерживается проксирование через HTTP/SOCKS4/SOCKS5):</p>
+        <p>Kurotify обращается напрямую с вашего устройства к сервисам, нужным для используемых вами функций. Настройки HTTP/SOCKS4/SOCKS5 относятся к сетевым запросам клиента; встроенный и внешний браузеры используют собственные сетевые настройки:</p>
 
         <table class="info-table">
           <thead>
@@ -207,8 +218,17 @@
               <td>Проверка обновлений, загрузка релизов с проверкой SHA-256 и галерея тем</td>
               <td>При проверке обновлений или открытии раздела «Темы»</td>
             </tr>
+            <tr>
+              <td><strong>TuneMyMusic и провайдеры музыкальных аккаунтов</strong></td>
+              <td>Выбранный вами перенос плейлистов и медиатеки на официальном сайте</td>
+              <td>При открытии вкладки «Импорт» в Windows или выборе внешнего сайта</td>
+            </tr>
           </tbody>
         </table>
+
+        <h3>Временные сессии импорта TuneMyMusic</h3>
+        <p>В Windows вкладка «Импорт» открывает официальный сайт TuneMyMusic в отдельной временной сессии WebView2 InPrivate. Вы сами выбираете аккаунты, входите и подтверждаете перенос на сайте провайдера. Cookies могут использоваться во время входа; Kurotify не читает ваши данные авторизации, не передаёт свою сессию Spotify и не автоматизирует перенос. При уходе из вкладки или закрытии сессии встроенная сессия уничтожается, её временный профиль повторно не используется.</p>
+        <p>Если вы явно открыли отдельный Edge InPrivate, завершите перенос там и закройте все его приватные окна, чтобы закончить браузерную сессию. Этот профиль отделён от обычного Edge и Kurotify. На других системах официальный сайт открывается во внешнем браузере со своими настройками cookies. Закрытие локальной сессии не отзывает разрешения сервиса, не удаляет данные у провайдера и не сбрасывает лимиты TuneMyMusic.</p>
 
         <h2>5. Удаление данных и ваши права</h2>
         <ul>

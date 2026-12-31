@@ -128,6 +128,11 @@ fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
         .map_err(|e| format!("update check: {e}"))?
         .json()
         .map_err(|e| format!("update check: {e}"))?;
+    let tag = release.tag_name.trim().trim_start_matches(['v', 'V']);
+    let core = tag.split(['-', '+']).next().unwrap_or("");
+    if core.split('.').count() != 3 || core.split('.').any(|n| n.parse::<u32>().is_err()) {
+        return Err("invalid release tag".into());
+    }
     if !version_newer(&release.tag_name, CURRENT_VERSION) {
         return Ok(None);
     }
@@ -885,16 +890,20 @@ impl Updater {
         });
     }
 
-    /// Called from Settings. Returns true when a check was started (or an existing offer was opened).
+    /// Returns true only when Settings starts a fresh request.
     pub fn check_now(&mut self) -> bool {
         if self.offer.is_some() {
             self.modal_open = true;
             self.closing_at = None;
             return false;
         }
-        if self.check_rx.is_some() || self.transfer.is_some() {
+        if self.check_rx.is_some() {
+            // A button press joins an in-flight startup check and requests visible feedback.
+            self.manual = true;
+            self.silent = false;
             return false;
         }
+        if self.transfer.is_some() { return false; }
         self.check(true);
         true
     }
@@ -972,6 +981,15 @@ impl Updater {
         self.modal_open && self.offer.is_some() && self.closing_at.is_none()
     }
 
+    #[cfg(all(test, feature = "lab"))]
+    pub fn fixture_check(&mut self, ok: bool) {
+        let (tx, rx) = mpsc::channel();
+        self.check_rx = Some(rx);
+        self.manual = false;
+        self.silent = true;
+        tx.send(if ok { Ok(None) } else { Err("offline".into()) }).unwrap();
+    }
+
     pub fn checking(&self) -> bool {
         self.check_rx.is_some()
     }
@@ -1047,8 +1065,7 @@ impl Updater {
     pub fn show(&mut self, ctx: &mut Context, reduce: bool, auto_download: bool) -> bool {
         let now = ctx.time;
         // Periodically re-check GitHub Releases every 4 hours while the client stays open.
-        if user_data::OWN_NAME.is_none()
-            && self.offer.is_none()
+        if self.offer.is_none()
             && self.check_rx.is_none()
             && self.transfer.is_none()
             && self.last_check.is_some_and(|at| at.elapsed() >= Duration::from_secs(4 * 3600))

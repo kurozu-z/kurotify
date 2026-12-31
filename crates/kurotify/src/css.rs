@@ -277,6 +277,7 @@ thread_local! {
     static FADE: Cell<Option<(CustomTheme, f32)>> = const { Cell::new(None) };
     static COLORS: RefCell<ThemeColors> = RefCell::new(ThemeColors::default());
     /// Whether the picture of the theme cannot be read.
+    static CUSTOM_WALL: Cell<bool> = const { Cell::new(false) };
     static PICTURE_MISSING: Cell<bool> = const { Cell::new(false) };
     static SKIN: Cell<Skin> = const { Cell::new(Skin::Glass) };
     /// Whether the window is light, which only the Apple Music version can be.
@@ -294,7 +295,7 @@ pub fn resolve(own: CustomTheme) -> CustomTheme {
 
 /// [`resolve`] for the window. Without its picture a theme has the same solid panels as any other.
 fn resolve_shown(own: CustomTheme) -> CustomTheme {
-    let there = own.bg_image.filter(|_| !PICTURE_MISSING.get());
+    let there = if CUSTOM_WALL.get() { Some("local") } else { own.bg_image.filter(|_| !PICTURE_MISSING.get()) };
     CustomTheme { bg_image: own.bg_image, ..resolve(CustomTheme { bg_image: there, ..own }) }
 }
 
@@ -418,7 +419,10 @@ pub fn spotify() -> bool {
 
 /// Whether the Spotify version is glass over the picture of the theme.
 pub fn see_through() -> bool {
-    spotify() && !PICTURE_MISSING.get() && active().bg_image.is_some()
+    spotify() && (CUSTOM_WALL.get() || !PICTURE_MISSING.get() && active().bg_image.is_some())
+}
+pub fn set_custom_wall(on: bool) {
+    if CUSTOM_WALL.replace(on) != on { refresh_active() }
 }
 pub fn set_picture_missing(on: bool) {
     if PICTURE_MISSING.replace(on) != on {

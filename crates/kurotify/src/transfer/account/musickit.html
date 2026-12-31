@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Kurotify · Apple Music</title>
+<style>body{background:#111115;color:#f6f5fa;font:16px system-ui;display:grid;place-content:center;height:95vh;text-align:center}button{border:0;border-radius:30px;padding:14px 26px;font:600 16px system-ui;cursor:pointer}button:disabled{opacity:.5}p{color:#bbb}</style>
+<h1>Kurotify</h1><button disabled id="login">Войти через Apple Music</button><p id="hint">Откроется окно Apple для доступа к медиатеке.</p>
+<script>
+const login=document.querySelector('#login'), hint=document.querySelector('#hint');
+document.addEventListener('musickitloaded',async()=>{
+  try {
+    await MusicKit.configure({developerToken:'$DEVELOPER',app:{name:'Kurotify',build:'1'}});
+    login.disabled=false;
+    login.onclick=async()=>{
+      login.disabled=true;
+      try{
+        const token=await MusicKit.getInstance().authorize();
+        const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+        if (!r.ok) throw Error();
+        hint.textContent='Вернитесь в Kurotify и выберите, что перенести.';
+      }catch{login.disabled=false;hint.textContent='Не удалось войти. Повторите попытку.'}
+    };
+  }catch{hint.textContent='Не удалось подключить MusicKit.'}
+});
+</script>
+<script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script></html>

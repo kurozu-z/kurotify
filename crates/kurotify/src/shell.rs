@@ -292,13 +292,13 @@ impl Desk {
         if css::spotify() {
             let all = ctx.screen;
             ctx.background().fill(all, 0., css::active().bg_top.unwrap_or(Color::BLACK));
-            self.theme_picture(ctx);
+            if !self.draw_custom_wall(ctx) { self.theme_picture(ctx); }
             self.spotify_layout(ctx)
         } else if css::apple() {
             self.apple_layout(ctx)
         } else {
             self.backdrop(ctx, g);
-            if self.extra.theme_choice("background") == "From the theme" {
+            if !self.draw_custom_wall(ctx) && self.extra.theme_choice("background") == "From the theme" {
                 self.theme_picture(ctx)
             }
             self.layout(ctx)

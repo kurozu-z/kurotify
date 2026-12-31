@@ -1146,8 +1146,8 @@ impl Desk {
         for i in first..last {
             let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
             let Some(t) = ts.get(src) else { continue };
-            // Some songs are gone.
-            ui.opacity = shown * if t.is_playable() { 1. } else { 0.4 };
+            // Show the availability of this edition even when the player can try another.
+            ui.opacity = shown * if t.playable { 1. } else { 0.46 };
             let b = sub(area, 0., step * i as f32, w, if flat { h } else { h - 2. });
             let mid = |x: f32, w: f32| sub(b, x, 0., w, b.height());
             let id = ui.make_id(("row", list.limit, i, &t.uri));
@@ -1205,7 +1205,7 @@ impl Desk {
             let y = b.height() * 0.5;
             let title = sub(b, text_x, if artists { y - 20. } else { y - 11. }, title_w, 22.);
             let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
-            text(ui, title, name, size, weight, if on { accent_color() } else { WHITE });
+            text(ui, title, name, size, weight, if on && t.playable { accent_color() } else { WHITE });
             let (mut on_artist, mut on_album) = (false, false);
             if artists {
                 let mut artists_x = text_x;
@@ -1307,17 +1307,21 @@ impl Desk {
     pub fn files(&mut self, ui: &mut Ui, ts: &[Track]) {
         ui.spacing = 0.;
         // The Music version begins with the downloads.
-        let order = if css::apple() { [1, 0] } else { [0, 1] };
-        let names = [tr("Local files"), tr("Downloads")];
-        let tab = self.v.files_tab.min(1) as usize;
+        let order = if css::apple() { [1, 0, 2] } else { [0, 1, 2] };
+        let names = [tr("Local files"), tr("Downloads"), tr("Import")];
+        let tab = self.v.files_tab.min(2) as usize;
         page_title(ui, names[tab]);
         ui.space(6.);
         let labels = order.map(|n: usize| names[n]);
         let mut current = order.iter().position(|n| *n == tab).unwrap_or(0);
-        if ui.add(Segmented::new(&mut current, &labels).width(ui.available_width().min(280.))).changed() {
-            self.v.files_tab = order[current.min(1)] as u8;
+        if ui.add(Segmented::new(&mut current, &labels).width(ui.available_width().min(422.))).changed() {
+            self.v.files_tab = order[current.min(2)] as u8;
         }
         ui.space(14.);
+        if self.v.files_tab == 2 {
+            self.import_page(ui);
+            return;
+        }
         if self.v.files_tab == 1 {
             self.downloads_page(ui);
             return;
@@ -1612,6 +1616,29 @@ impl Desk {
                     self.reload(Route::library());
                     ui.ctx.request_repaint();
                 }
+            }
+        }
+        let updates = tr("Updates");
+        let check = tr("Check for updates");
+        let automatic = tr("Auto-download updates in background");
+        if !searching || settings_hit_any(&q, &[updates, check, automatic, "version", "версия", "автообновление"]) {
+            if searching { settings_mark(); } else { group(ui, updates); }
+            let checking = self.updater.checking();
+            let width = button_width(ui, check, 14., 56., 182.).min(ui.available_width() * 0.60);
+            let slot = setting_row(ui, &format!("Kurotify {}", updater::CURRENT_VERSION), width);
+            if pill(ui, "check-update", slot, check, Some(Icon::Refresh), false) {
+                self.updater.check_now();
+                ui.ctx.request_repaint();
+            }
+            let summary = self.updater.summary();
+            let status = row(ui, 30.);
+            let spinning = checking && !self.extra.reduce;
+            if spinning { sized_spinner(ui, status.min + vec2(12., 15.), 0.85, 8.); }
+            let x = if spinning { 28. } else { 4. };
+            text(ui, sub(status, x, 0., status.width() - x, 30.), &summary, 14., Weight::Regular, muted_color());
+            if self.setting_switch(ui, automatic, self.extra.kuro_auto_update) {
+                self.extra.kuro_auto_update ^= true;
+                self.save();
             }
         }
         // Kurotify Hub: structured settings matching Spicy Lyrics, SLT, Audio Enhancer, and Syncify.
@@ -2387,7 +2414,7 @@ impl Desk {
         if !searching { group(ui, tr("Keyboard")); }
         self.shortcut_settings(ui, &q);
         if !searching { group(ui, tr("About Kurotify")); }
-        if !searching || settings_hit_any(&q, &["About Kurotify", "About Kurotify", "debug", "update", "license", "version", "bug"]) {
+        if !searching || settings_hit_any(&q, &["About Kurotify", "debug", "license", "version", "bug"]) {
             if searching {
                 settings_mark();
             }
@@ -2405,51 +2432,13 @@ impl Desk {
             note(ui, &about);
             note(ui, tr("PlayPlay resources by SpotiRip-Lossless, CC BY-NC-SA 4.0."));
             let u = row(ui, 42.);
-            // Both buttons below each other have one width.
-            let [copy, check] = [tr("Copy debug info"), tr("Check for updates")];
-            let wide = button_width(ui, copy, 14., 56., 176.).max(button_width(ui, check, 14., 56., 176.)).min(u.width() * 0.6);
+            let copy = tr("Copy debug info");
+            let wide = button_width(ui, copy, 14., 56., 176.).min(u.width() * 0.6);
             text(ui, sub(u, 0., 0., u.width() - wide - 24., 42.), &debug_info::build(), 14., Weight::Medium, MUTED);
             if pill(ui, "copy-debug-info", sub(u, u.width() - wide, 2., wide, 38.), copy, Some(Icon::Copy), false) {
                 self.v.copy_debug_info = true
             }
             note(ui, tr("For bug reports: this build, your system and how playback does. No account, file or song names."));
-            if user_data::OWN_NAME.is_none() {
-                let auto_upd_lbl = if i18n::current() == Language::Russian {
-                    "Автоматически загружать обновления"
-                } else {
-                    "Auto-download updates in background"
-                };
-                if self.setting_switch(ui, auto_upd_lbl, self.extra.kuro_auto_update) {
-                    self.extra.kuro_auto_update ^= true;
-                    self.save();
-                }
-                let u = row(ui, 42.);
-                let checking = self.updater.checking();
-                let spinning = checking && !self.extra.reduce;
-                if spinning {
-                    sized_spinner(ui, u.min + vec2(10., 21.), 0.9, 8.);
-                }
-                let x = if spinning { 26. } else { 0. };
-                text(
-                    ui,
-                    sub(u, x, 0., u.width() - wide - 4. - x, 42.),
-                    &self.updater.summary(),
-                    14.,
-                    Weight::Medium,
-                    MUTED,
-                );
-                if pill(
-                    ui,
-                    "check-update",
-                    sub(u, u.width() - wide, 2., wide, 38.),
-                    check,
-                    Some(Icon::Download),
-                    false,
-                ) && !checking
-                {
-                    self.updater.check_now();
-                }
-            }
             #[cfg(windows)]
             crate::setup::portable_action(ui, &mut self.setup_child);
             ui.hyperlink(

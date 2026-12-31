@@ -10,10 +10,19 @@ pub struct Lab {
     open: bool,
     /// Speed of every spring. 2 is twice as fast.
     speed: f32,
+    #[cfg(windows)]
+    native_smoke: NativeSmoke,
+    #[cfg(windows)]
+    tune_smoke: Option<TuneSmoke>,
 }
 impl Default for Lab {
     fn default() -> Self {
-        Self { open: false, speed: 1. }
+        Self { open: false, speed: 1.,
+            #[cfg(windows)]
+            native_smoke: NativeSmoke::Idle,
+            #[cfg(windows)]
+            tune_smoke: Some(TuneSmoke::Idle),
+        }
     }
 }
 /// Label, JSON key, field, range, step.
@@ -59,6 +68,10 @@ fn slider(ui: &mut Ui, label: &str, value: &mut f32, range: std::ops::RangeInclu
 impl Desk {
     /// Runs before anything else in a frame: the shortcut of the tuner, and its speed.
     pub fn lab_keys(&mut self, ctx: &mut Context) {
+        #[cfg(windows)]
+        self.native_profile_smoke(ctx);
+        #[cfg(windows)]
+        self.tunemymusic_smoke(ctx);
         let mut flip = false;
         let shift = ctx.input.modifiers.shift;
         ctx.input.keys.retain(|(key, m)| {
@@ -100,4 +113,159 @@ fn copied_values_name_what_changed_and_load_again() {
     assert_eq!(text, r#"{"speed":1.50,"blur":20.00,"row":44.00}"#);
     assert_eq!(serde_json::from_str::<Look>(&text).unwrap(), look);
     assert_eq!(changes(Look::default(), 1.), "{}");
+}
+
+
+// Opt-in, fixture-only real-window smoke. It uses the production native child
+// and receiver, but never starts Spotify matching or saves to any account.
+#[cfg(windows)]
+enum NativeSmoke {
+    Idle,
+    Pending { out: std::path::PathBuf, started: std::time::Instant,
+              reference: Vec<(String, String)> },
+    Finished,
+}
+#[cfg(windows)]
+impl Desk {
+    fn native_profile_smoke(&mut self, ctx: &mut Context) {
+        let state = std::mem::replace(&mut self.lab.native_smoke, NativeSmoke::Finished);
+        match state {
+            NativeSmoke::Idle => {
+                let (Some(target), Some(output), Some(path)) = (
+                    std::env::var("KUROTIFY_NATIVE_PROFILE_SMOKE_URL").ok(),
+                    std::env::var_os("KUROTIFY_NATIVE_PROFILE_SMOKE_OUT"),
+                    std::env::var_os("KUROTIFY_PROFILE_SNAPSHOT_TEST_FILE"),
+                ) else { return; };
+                // Guard against ever running against a user's real Spotify session.
+                if !super::fixture::active()
+                    || std::env::var("SPOTIFY_ACCESS_TOKEN").as_deref() != Ok("fixture")
+                    || std::env::var("KUROTIFY_NATIVE_PROFILE_SMOKE_ENABLE").as_deref() != Ok("1")
+                { return; }
+                let out = std::path::PathBuf::from(output);
+                let reference = std::fs::read_to_string(path).ok().and_then(|raw| {
+                    let mut rows = raw.trim_start_matches('\u{feff}').lines().filter(|s| !s.trim().is_empty());
+                    if rows.next()? != "artist\ttitle" { return None; }
+                    rows.map(|row| row.split_once('\t').map(|(a,t)| (a.to_owned(),t.to_owned())))
+                        .collect::<Option<Vec<_>>>()
+                });
+                let Some(reference) = reference.filter(|r| !r.is_empty()) else {
+                    Self::finish_native_smoke(ctx, &out, serde_json::json!({"status":"fixture-invalid"}));
+                    return;
+                };
+                self.v.restore = None;
+                self.v.pane = Pane::None;
+                self.go(Route::Files);
+                self.v.files_tab = 2;
+                if let Err(e) = self.transfer.lab_seed_native_preview(&target) {
+                    Self::finish_native_smoke(ctx, &out, serde_json::json!({"status":"start-failed","error":e}));
+                    return;
+                }
+                self.lab.native_smoke = NativeSmoke::Pending {
+                    out, started: std::time::Instant::now(), reference,
+                };
+                ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            }
+            NativeSmoke::Pending { out, started, reference } => {
+                match self.transfer.lab_native_preview_status() {
+                    Some(Ok(mut actual)) => {
+                        let mut expected = reference;
+                        let count = actual.len();
+                        let expected_count = expected.len();
+                        let in_order = actual == expected;
+                        actual.sort(); expected.sort();
+                        let equal = actual == expected;
+                        Self::finish_native_smoke(ctx,&out,serde_json::json!({
+                            "status": if equal { "ok" } else { "metadata-mismatch" },
+                            "count": count, "expected": expected_count, "exact_match":equal,
+                            "same_order": in_order,
+                        }));
+                    }
+                    Some(Err(e)) => Self::finish_native_smoke(ctx,&out,serde_json::json!({"status":"capture-failed","error":e})),
+                    None if started.elapsed() > std::time::Duration::from_secs(180) =>
+                        Self::finish_native_smoke(ctx,&out,serde_json::json!({"status":"timeout"})),
+                    None => {
+                        self.lab.native_smoke = NativeSmoke::Pending { out,started,reference };
+                        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+                    }
+                }
+            }
+            NativeSmoke::Finished => {}
+        }
+    }
+    fn finish_native_smoke(ctx:&mut Context,out:&std::path::Path,value:serde_json::Value) {
+        // Only counts and status are recorded, not private track preferences.
+        let _ = std::fs::write(out,value.to_string());
+        ctx.host_commands.push(rust_glass::context::HostCommand::Close);
+    }
+}
+
+
+// An explicit lab-only real-window check of open/close/reopen. No script is
+// injected into TuneMyMusic. No field is read from the page, and no account is
+// signed in: the ready flag comes solely from the native page-load event.
+#[cfg(windows)]
+enum TuneSmoke {
+    Idle,
+    Running {
+        out: std::path::PathBuf,
+        started: std::time::Instant,
+        phase: usize,
+        first: u64,
+        second: u64,
+    },
+}
+#[cfg(windows)]
+impl Desk {
+    fn tunemymusic_smoke(&mut self, ctx: &mut Context) {
+        let Some(state) = self.lab.tune_smoke.take() else { return; };
+        let (out,started,mut phase,mut first,mut second) = match state {
+            TuneSmoke::Idle => {
+                let Some(out) = std::env::var_os("KUROTIFY_TUNEMYMUSIC_SMOKE_OUT") else { return; };
+                if !super::fixture::active()
+                    || std::env::var("SPOTIFY_ACCESS_TOKEN").as_deref() != Ok("fixture")
+                    || std::env::var("KUROTIFY_TUNEMYMUSIC_SMOKE_ENABLE").as_deref() != Ok("1")
+                    || std::env::var("KUROTIFY_NATIVE_PROFILE_SMOKE_ENABLE").as_deref() == Ok("1")
+                { return; }
+                self.v.restore = None;
+                self.v.pane = Pane::None;
+                self.go(Route::Files);
+                self.v.files_tab = 2;
+                (std::path::PathBuf::from(out), std::time::Instant::now(), 0, 0, 0)
+            }
+            TuneSmoke::Running { out,started,phase,first,second } => (out,started,phase,first,second),
+        };
+        let state = self.transfer.lab_tunemymusic_state();
+        match (phase,state) {
+            (0,Some((true,generation))) => {
+                first=generation;
+                self.v.files_tab=0;
+                phase=1;
+            }
+            (1,None) => {
+                self.v.files_tab=2;
+                phase=2;
+            }
+            (2,Some((true,generation))) => {
+                second=generation;
+                self.v.files_tab=0;
+                phase=3;
+            }
+            (3,None) => {
+                Self::finish_native_smoke(ctx,&out,serde_json::json!({
+                    "status": if second!=first {"ok"} else {"session-reused"},
+                    "first_loaded":true,"first_closed":true,
+                    "second_loaded":true,"second_closed":true,"new_session":second!=first
+                }));
+                return;
+            }
+            _ => {}
+        }
+        if started.elapsed() > std::time::Duration::from_secs(120) {
+            self.v.files_tab=0;
+            Self::finish_native_smoke(ctx,&out,serde_json::json!({"status":"timeout","phase":phase}));
+            return;
+        }
+        self.lab.tune_smoke=Some(TuneSmoke::Running {out,started,phase,first,second});
+        ctx.request_repaint_after(std::time::Duration::from_millis(250));
+    }
 }

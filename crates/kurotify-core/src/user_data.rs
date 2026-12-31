@@ -16,8 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-/// Isolated app identity for Kurotify: keeps files, session, and keys separate from Kurotify
-/// and disables upstream Kurotify auto-updates.
+/// App identity used for the Kurotify profile, session and keys.
 pub const OWN_NAME: Option<&str> = Some("Kurotify");
 
 pub fn data_dir() -> PathBuf {
