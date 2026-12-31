@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="156" viewBox="0 0 260 156" role="img" aria-labelledby="name">
+  <title id="name">Windows · x64 · EXE</title>
+  <defs>
+    <linearGradient id="cover" x2="1" y2=".7" gradientUnits="objectBoundingBox"><stop stop-color="#312744"/><stop offset="1" stop-color="#201b30"/></linearGradient>
+    <linearGradient id="face" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f9f5ff"/><stop offset=".57" stop-color="#b8a1ff"/><stop offset="1" stop-color="#b7a1ff" stop-opacity=".75"/></linearGradient>
+    <clipPath id="sleeve"><rect x=".5" y=".5" width="259" height="155" rx="13"/></clipPath>
+  </defs>
+  <g clip-path="url(#sleeve)">
+    <rect width="260" height="156" fill="url(#cover)"/>
+    <g fill="none" stroke="#b8a1ff" stroke-opacity=".115" stroke-width=".8"><circle cx="266" cy="-5" r="56"/><circle cx="266" cy="-5" r="59"/><circle cx="266" cy="-5" r="62"/><circle cx="266" cy="-5" r="71"/><circle cx="266" cy="-5" r="74"/><circle cx="266" cy="-5" r="77"/><circle cx="266" cy="-5" r="86"/><circle cx="266" cy="-5" r="89"/><circle cx="266" cy="-5" r="92"/></g>
+    <path d="M18 85h224" stroke="#b8a1ff" stroke-opacity=".27"/>
+    <g transform="translate(4 2)">
+  <g stroke-linejoin="round">
+    <path d="m22 27 53-11 12 40-53 12z" fill="#100e19" stroke="#88759f" stroke-width="1.1"/>
+    <g fill="url(#face)" stroke="#efe7ff" stroke-width="1.15">
+      <path d="m21 23 21-4 4 17-20 4z"/><path d="m46 18 25-5 5 18-26 5z"/>
+      <path d="m27 44 20-4 5 18-20 5z"/><path d="m51 40 26-5 5 18-26 6z"/>
+    </g>
+    <path d="m24 24 17-3m7-1 21-4m-40 30 16-3m8-1 21-5" stroke="#fff" opacity=".46" fill="none" stroke-linecap="round"/>
+  </g></g>
+    <text x="240" y="73" text-anchor="end" fill="#b8a1ff" font-family="Consolas,monospace" font-weight="600" font-size="10.5" letter-spacing="1.2">EXE</text>
+    <text x="18" y="116" fill="#fbfafc" font-family="Segoe UI,Arial,sans-serif" font-weight="650" font-size="25">Windows</text>
+    <text x="19" y="137" fill="#b8a1ff" font-family="Consolas,monospace" font-size="10.6" letter-spacing=".75">x64</text>
+    <circle cx="226" cy="119.5" r="15.75" fill="#b8a1ff"/>
+    <path d="M226 111.5v10.7m-4.5-4.5 4.5 4.5 4.5-4.5m-11.3 7.3h13.6" fill="none" stroke="#201b30" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x=".6" y=".6" width="258.8" height="154.8" rx="12.5" fill="none" stroke="#b8a1ff" stroke-opacity=".52" stroke-width="1.2"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="156" viewBox="0 0 260 156" role="img" aria-labelledby="name">
+  <title id="name">macOS · 12+  /  UNIVERSAL · DMG</title>
+  <defs>
+    <linearGradient id="cover" x2="1" y2=".7" gradientUnits="objectBoundingBox"><stop stop-color="#243941"/><stop offset="1" stop-color="#16242b"/></linearGradient>
+    <linearGradient id="face" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f9f5ff"/><stop offset=".57" stop-color="#8de2ea"/><stop offset="1" stop-color="#9adce6" stop-opacity=".75"/></linearGradient>
+    <clipPath id="sleeve"><rect x=".5" y=".5" width="259" height="155" rx="13"/></clipPath>
+  </defs>
+  <g clip-path="url(#sleeve)">
+    <rect width="260" height="156" fill="url(#cover)"/>
+    <g fill="none" stroke="#8de2ea" stroke-opacity=".115" stroke-width=".8"><circle cx="266" cy="-5" r="56"/><circle cx="266" cy="-5" r="59"/><circle cx="266" cy="-5" r="62"/><circle cx="266" cy="-5" r="71"/><circle cx="266" cy="-5" r="74"/><circle cx="266" cy="-5" r="77"/><circle cx="266" cy="-5" r="86"/><circle cx="266" cy="-5" r="89"/><circle cx="266" cy="-5" r="92"/></g>
+    <path d="M18 85h224" stroke="#8de2ea" stroke-opacity=".27"/>
+    <g transform="translate(4 2)">
+  <g stroke-linejoin="round">
+    <rect x="29" y="12" width="53" height="46" rx="9" fill="#32484f" stroke="#8bafbd" stroke-width="1.15" transform="rotate(8 55 35)"/>
+    <g transform="rotate(-5 48 41)">
+      <rect x="20" y="18" width="56" height="47" rx="9" fill="url(#face)" stroke="#defaff" stroke-width="1.15"/>
+      <path d="M52 19q-7 15-8 25h6l-1 20H29a8 8 0 0 1-8-8V27a8 8 0 0 1 8-8z" fill="#d5f7f4" opacity=".67"/>
+      <path d="M36 32v4m26-4v4m-30 12q15 13 31 0" stroke="#263f47" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <path d="M52 20q-7 13-8 24h6l-1 9" stroke="#304a52" opacity=".7" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+    </g>
+  </g></g>
+    <text x="240" y="73" text-anchor="end" fill="#8de2ea" font-family="Consolas,monospace" font-weight="600" font-size="10.5" letter-spacing="1.2">DMG</text>
+    <text x="18" y="116" fill="#fbfafc" font-family="Segoe UI,Arial,sans-serif" font-weight="650" font-size="25">macOS</text>
+    <text x="19" y="137" fill="#8de2ea" font-family="Consolas,monospace" font-size="10.6" letter-spacing=".75">12+  /  UNIVERSAL</text>
+    <circle cx="226" cy="119.5" r="15.75" fill="#8de2ea"/>
+    <path d="M226 111.5v10.7m-4.5-4.5 4.5 4.5 4.5-4.5m-11.3 7.3h13.6" fill="none" stroke="#16242b" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x=".6" y=".6" width="258.8" height="154.8" rx="12.5" fill="none" stroke="#8de2ea" stroke-opacity=".52" stroke-width="1.2"/>
+</svg>

@@ -33,18 +33,27 @@ def refresh(readme, release, labels=("Installer EXE", "Portable EXE")):
     block = re.sub(r"(<sub>Apple Silicon[^<]*?)(?: · v[\d.]+)?</sub>",
                    rf"\1 · v{mac_version}</sub>", block)
 
-    # Keep the first Windows link and its label in sync for portable-only releases.
+    # Both the Windows sleeve and the primary text link follow the installer, or
+    # the portable binary if the release has no installer. The explicit portable
+    # alternative never turns into an installer on the next release.
     base = f"Kurotify-{version}-windows-x86_64"
     setup = f"{base}-Setup.exe"
     primary = setup if setup in assets else f"{base}.exe"
-    block = re.sub(re.escape(base) + r"(?:-Setup)?\.exe", primary, block, count=1)
     regular, portable = labels
     label = regular if primary == setup else portable
-    block = re.sub(
-        r'(<strong>)(?:Installer EXE|Portable EXE|Установщик EXE|Портативный EXE)(</strong>)',
-        lambda m: m.group(1) + label + m.group(2),
-        block, count=1,
-    )
+    package = re.escape(base) + r"(?:-Setup)?\.exe"
+    for marker in (r'(?="><img src="docs/downloads/windows-sleeve\.svg")',
+                   r'(?="><strong>)'):
+        block, changed = re.subn(package + marker, primary, block, count=1)
+        if changed != 1:
+            raise ValueError("Missing Windows download action")
+    names = r"(?:Installer EXE|Portable EXE|Установщик EXE|Портативный EXE)"
+    block = re.sub(r"(<strong>)" + names + r"(</strong>)",
+                   lambda m: m[1] + label + m[2], block, count=1)
+    block = re.sub(r'(alt="[^"]*?Windows: )' + names + r'(, x64")',
+                   lambda m: m[1] + label + m[2], block, count=1)
+    block = re.sub(r'(alt="[^"]*?macOS: Universal DMG, )v[\d.]+(")',
+                   lambda m: m[1] + f"v{mac_version}" + m[2], block, count=1)
 
     files = re.findall(r'/releases/download/v[\d.]+/([^\s"]+)', block)
     missing = set(files) - assets
