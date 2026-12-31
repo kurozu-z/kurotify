@@ -1,0 +1,17 @@
+/**
+ * @name Kurotify Mono
+ * @author Kurozu
+ * @description A record sleeve, headline typography and a pinned album cover in paper or graphite.
+ * @version 1.0.0
+ * @base mono
+ */
+:root {
+  --radius: 6px;
+  --button-radius: 6px;
+  --cover-radius: 3px;
+  --gap: 8px;
+  --library-width: 286px;
+  --row-height: 48px;
+  --cover-size: 168px;
+  --cover-space: 20px;
+}

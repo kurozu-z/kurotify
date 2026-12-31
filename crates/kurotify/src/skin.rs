@@ -3,7 +3,7 @@ use super::*;
 use rust_glass::accessibility::Role;
 
 /// A version in a few strokes.
-fn preview(ui: &mut Ui, a: Rect, skin: Skin) {
+pub(crate) fn preview(ui: &mut Ui, a: Rect, skin: Skin) {
     on_color(ui, |ui| preview_dark(ui, a, skin))
 }
 fn preview_dark(ui: &mut Ui, a: Rect, skin: Skin) {
@@ -12,6 +12,21 @@ fn preview_dark(ui: &mut Ui, a: Rect, skin: Skin) {
     let line = Color::white(0.32);
     let mut p = ui.painter();
     match skin {
+        Skin::Mono => {
+            let ink = Color::hex(0x21211f);
+            p.fill(a, 7., Color::hex(0xefece4));
+            p.fill(at(6., 5., 15., 2.4), 0., ink);
+            for x in [39., 51., 63.] { p.fill(at(x, 5., 8., 1.5), 0., ink); }
+            p.fill(at(6., 10., 88., 0.45), 0., ink);
+            p.fill(at(6., 19., 39., 6.), 0., ink);
+            p.fill(at(6., 27., 28., 6.), 0., ink);
+            p.fill(at(6., 38., 16., 6.), 6., ink);
+            p.fill(at(64., 15., 30., 30.), Corner::Capsule, ink);
+            p.fill(at(52., 14., 32., 32.), 1., Color::hex(0xe45733));
+            p.fill(at(6., 50., 88., 0.5), 0., ink);
+            p.fill(at(6., 53., 5., 5.), 1., ink);
+            p.fill(at(48., 53., 5., 5.), Corner::Capsule, ink);
+        }
         Skin::Spotify => {
             let panel = Color::hex(0x121212);
             p.fill(a, 6., Color::hex(0));
@@ -94,6 +109,7 @@ pub fn cards(ui: &mut Ui, a: Rect, on: Option<Skin>) -> Option<Skin> {
     for (n, (skin, name)) in Skin::ALL.into_iter().enumerate() {
         let b = sub(a, n as f32 * (w + 16.), 0., w, a.height());
         let what = match skin {
+            Skin::Mono => tr("Large type, record sleeves and top navigation."),
             Skin::Spotify => tr("Looks like the desktop app. Lightest on the GPU."),
             Skin::Glass => tr("Blurred glass over the artwork."),
             Skin::Apple => tr("Looks like Music on a Mac."),

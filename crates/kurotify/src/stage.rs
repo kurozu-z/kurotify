@@ -198,6 +198,7 @@ impl Desk {
     }
     /// The Canvas of the current track when it has one and it is wanted, otherwise its cover.
     pub fn now_art(&mut self, ui: &mut Ui, a: Rect) {
+        self.movie.request_if_visible(ui, a);
         if self.has_active_canvas() {
             let corner = cover_radius(a.width());
             ui.painter().shadow(a, corner, 22., Color::black(0.45));
@@ -360,6 +361,7 @@ impl Desk {
             let hero_h = (w * 1.48).clamp(360., (view_h * 0.72).max(380.));
             let hero = row(ui, hero_h);
             // Draw the 9:16 Canvas edge-to-edge filling the full portrait hero area.
+            self.movie.request_if_visible(ui, hero);
             self.movie.draw(ui, hero, panel_corner, self.audio.is_playing());
             // Smooth bottom vignette fading seamlessly into the dark glass panel.
             let fade_h = 200f32.min(hero_h * 0.56);

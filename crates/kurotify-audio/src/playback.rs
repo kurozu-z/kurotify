@@ -964,6 +964,34 @@ fn run_stream_producer(
     }
 }
 
+const OUTPUT_DIAG_LIMIT: u64 = 64 * 1024;
+
+// Opt-in local troubleshooting only. Callers pass endpoint stages/errors, never media labels.
+pub fn output_diagnostic(stage: &str, detail: &str) {
+    let path = std::env::var_os("KUROTIFY_AUDIO_DIAGNOSTICS");
+    let _ = write_output_diagnostic(path.as_deref().map(std::path::Path::new), stage, detail);
+}
+
+fn output_diagnostic_line(stage: &str, detail: &str) -> String {
+    let clean = |s: &str| s.chars().take(512).map(|c| if c.is_control() { ' ' } else { c }).collect::<String>();
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis());
+    format!("{seconds} {}: {}\n", clean(stage), clean(detail))
+}
+
+fn write_output_diagnostic(path: Option<&std::path::Path>, stage: &str, detail: &str) -> bool {
+    use std::io::Write;
+    let Some(path) = path.filter(|p| !p.as_os_str().is_empty()) else { return false };
+    static WRITING: Mutex<()> = Mutex::new(());
+    let Ok(_guard) = WRITING.lock() else { return false };
+    let line = output_diagnostic_line(stage, detail);
+    let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) else { return false };
+    if file.metadata().map_or(true, |m| m.len().saturating_add(line.len() as u64) > OUTPUT_DIAG_LIMIT) {
+        return false;
+    }
+    file.write_all(line.as_bytes()).is_ok()
+}
+
 /// Errors after which the callback is never run again. The others (a short
 /// underrun, an automatic reroute, no realtime priority) leave the stream alive.
 fn ends_stream(kind: cpal::ErrorKind) -> bool {
@@ -978,6 +1006,7 @@ fn on_stream_error(lost: &Arc<AtomicBool>) -> impl FnMut(cpal::Error) + Send + '
     let lost = lost.clone();
     move |err| {
         eprintln!("audio stream error: {err}");
+        output_diagnostic("stream callback", &format!("kind={:?} error={err}", err.kind()));
         if ends_stream(err.kind()) {
             lost.store(true, Ordering::Relaxed);
         }
@@ -990,13 +1019,109 @@ fn silent() -> bool {
     cfg!(test) || std::env::var_os("KUROTIFY_FIXTURE").is_some()
 }
 
+/// Only transient endpoint errors should be retried. Permanent errors are reported immediately.
+struct OutputFailure {
+    message: String,
+    retry: bool,
+    com_conflict: bool,
+}
+
+impl OutputFailure {
+    fn cpal(stage: &str, err: cpal::Error) -> Self {
+        output_diagnostic(stage, &format!("kind={:?} error={err}", err.kind()));
+        let retry = matches!(err.kind(), cpal::ErrorKind::DeviceBusy
+            | cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::HostUnavailable
+            | cpal::ErrorKind::StreamInvalidated);
+        // CPAL 0.18 exposes this Windows HRESULT as BackendError with the numeric code in the message.
+        let message = format!("{stage}: {err}");
+        let com_conflict = err.kind() == cpal::ErrorKind::BackendError
+            && (message.contains("-2147417850") || message.contains("0x80010106")
+                || message.contains("RPC_E_CHANGED_MODE"));
+        Self { message, retry, com_conflict }
+    }
+}
+
+fn retry_output<T>(
+    mut open: impl FnMut() -> Result<T, OutputFailure>,
+    mut wait: impl FnMut(Duration),
+) -> Result<T, OutputFailure> {
+    let mut delays = [100, 250, 500].into_iter();
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        output_diagnostic("output open", &format!("attempt={attempt}"));
+        match open() {
+            Err(e) if e.retry => {
+                let Some(ms) = delays.next() else {
+                    output_diagnostic("output open", "retry exhausted");
+                    return Err(e);
+                };
+                output_diagnostic("output open", &format!("transient failure; retry in {ms}ms"));
+                wait(Duration::from_millis(ms));
+            }
+            result => {
+                output_diagnostic("output open", if result.is_ok() { "success" } else { "terminal failure" });
+                return result;
+            }
+        }
+    }
+}
+
+/// On Windows the virtual default endpoint uses ActivateAudioInterfaceAsync, which can
+/// fail with RPC_E_CHANGED_MODE after a device change. Use the actual current endpoint
+/// for the rest of this process after that precise failure, not a different device.
+fn open_output<T>(
+    system_default: bool,
+    direct_default: &AtomicBool,
+    mut open: impl FnMut(bool) -> Result<T, OutputFailure>,
+    mut wait: impl FnMut(Duration),
+) -> Result<T, OutputFailure> {
+    let physical = system_default && direct_default.load(Ordering::Relaxed);
+    match retry_output(|| open(physical), &mut wait) {
+        Err(e) if system_default && !physical && e.com_conflict => {
+            output_diagnostic("output open", "COM apartment conflict; resolve current physical default");
+            direct_default.store(true, Ordering::Relaxed);
+            retry_output(|| open(true), &mut wait)
+        }
+        result => result,
+    }
+}
+
+static PHYSICAL_DEFAULT: AtomicBool = AtomicBool::new(false);
+
+/// A physical endpoint doesn't receive CPAL's system-default change notifications.
+/// Check the same Windows default periodically and let the existing recovery path
+/// reopen when it changes, even if the previous endpoint remains connected.
+struct FollowDefault {
+    id: cpal::DeviceId,
+    checked: Mutex<Instant>,
+}
+
+fn default_endpoint_changed<T: PartialEq>(expected: &T, actual: Option<&T>) -> bool {
+    actual != Some(expected)
+}
+
+impl FollowDefault {
+    fn changed(&self) -> bool {
+        let Ok(mut checked) = self.checked.lock() else { return false };
+        if checked.elapsed() < Duration::from_millis(500) { return false; }
+        *checked = Instant::now();
+        let current = cpal::default_host().default_output_device().and_then(|d| d.id().ok());
+        let changed = default_endpoint_changed(&self.id, current.as_ref());
+        if changed {
+            output_diagnostic("physical default", "system default changed or disappeared");
+        }
+        changed
+    }
+}
+
 /// Something that can take the sound.
 enum Output {
     #[cfg(any(test, feature = "lab"))]
     Silent,
     #[cfg(target_os = "linux")]
     Server(pulseaudio::Client, Option<String>),
-    Device(cpal::Device, cpal::StreamConfig),
+    Device { device: cpal::Device, config: cpal::StreamConfig, follow_default: Option<FollowDefault> },
 }
 
 /// Keeps an output playing until it is dropped.
@@ -1008,13 +1133,15 @@ enum Stream {
     Device {
         _stream: cpal::Stream,
         _device: cpal::Device,
+        follow_default: Option<FollowDefault>,
     },
 }
 
 // Only a sound server resamples for us and wants to know what plays.
 #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
 impl Output {
-    fn find(id: Option<&str>) -> Result<Self, String> {
+    fn find(id: Option<&str>, physical_default: bool) -> Result<Self, OutputFailure> {
+        output_diagnostic("find output", if id.is_some() { "chosen output" } else { "system default" });
         #[cfg(any(test, feature = "lab"))]
         if silent() {
             return Ok(Self::Silent);
@@ -1032,18 +1159,29 @@ impl Output {
             .and_then(|raw| raw.parse().ok())
             .and_then(|id| host.device_by_id(&id))
             .or_else(|| host.default_output_device())
-            .ok_or("audio output device unavailable")?;
-        let mut config = device
-            .default_output_config()
-            .map_err(|e| format!("default output config: {e}"))?
-            .config();
+            .ok_or_else(|| {
+                output_diagnostic("find output", "device unavailable");
+                OutputFailure { message: "audio output device unavailable".into(), retry: true, com_conflict: false }
+            })?;
+        let (device, follow_default) = if physical_default {
+            let endpoint = device.id().map_err(|e| OutputFailure::cpal("resolve physical default", e))?;
+            let physical = host.device_by_id(&endpoint).ok_or_else(|| OutputFailure {
+                message: "current system default endpoint unavailable".into(), retry: true, com_conflict: false
+            })?;
+            output_diagnostic("find output", "resolved physical system default");
+            (physical, Some(FollowDefault { id: endpoint, checked: Mutex::new(Instant::now()) }))
+        } else { (device, None) };
+        let supported = device.default_output_config()
+            .map_err(|e| OutputFailure::cpal("default output config", e))?;
+        output_diagnostic("default output config", &format!("rate={} channels={} format={:?}", supported.sample_rate(), supported.channels(), supported.sample_format()));
+        let mut config = supported.config();
         #[cfg(target_os = "windows")]
         {
             // Shared-mode WASAPI otherwise queues only one device period (~10 ms). Extra
             // slack keeps late callbacks from reaching the speakers while the PC is busy.
             config.buffer_size = cpal::BufferSize::Fixed(((config.sample_rate as u64 * 80 / 1000) as u32).max(1));
         }
-        Ok(Self::Device(device, config))
+        Ok(Self::Device { device, config, follow_default })
     }
 
     /// Sample rate and channels to play music of `rate` in.
@@ -1054,7 +1192,7 @@ impl Output {
             // The equalizer is made for 44.1 kHz and more.
             #[cfg(target_os = "linux")]
             Self::Server(..) => (rate.max(44_100), pulse::CHANNELS),
-            Self::Device(_, config) => (config.sample_rate, config.channels),
+            Self::Device { config, .. } => (config.sample_rate, config.channels),
         }
     }
 
@@ -1065,7 +1203,7 @@ impl Output {
         lost: Arc<AtomicBool>,
         #[allow(unused_mut)]
         mut fill: impl FnMut(&mut [f32], Option<Duration>) + Send + 'static,
-    ) -> Result<Stream, String> {
+    ) -> Result<Stream, OutputFailure> {
         match self {
             #[cfg(any(test, feature = "lab"))]
             Self::Silent => {
@@ -1095,10 +1233,12 @@ impl Output {
                     fill(output, Some(pulse::BUFFER.saturating_sub(asked)))
                 };
                 pulse::play(&server, sink.as_deref(), rate, title, fill).map(Stream::Server)
+                    .map_err(|message| OutputFailure { message, retry: false, com_conflict: false })
             }
-            Self::Device(device, config) => {
+            Self::Device { device, config, follow_default } => {
                 let fill = Arc::new(Mutex::new(fill));
                 let build = |config: cpal::StreamConfig| {
+                    output_diagnostic("build output stream", &format!("buffer={:?}", config.buffer_size));
                     let fill = fill.clone();
                     #[cfg(target_os = "windows")]
                     let mut boost = mmcss::Boost::new();
@@ -1121,21 +1261,25 @@ impl Output {
                 let stream = match build(config) {
                     Ok(stream) => stream,
                     Err(first) => {
+                        output_diagnostic("build output stream", &format!("kind={:?} error={first}", first.kind()));
                         if config.buffer_size != cpal::BufferSize::Default {
                             let retry = cpal::StreamConfig {
                                 buffer_size: cpal::BufferSize::Default,
                                 ..config
                             };
-                            build(retry).map_err(|e| format!("build output stream: {first}; retry: {e}"))?
+                            build(retry).map_err(|e| OutputFailure::cpal(&format!("build output stream: {first}; retry"), e))?
                         } else {
-                            return Err(format!("build output stream: {first}"));
+                            return Err(OutputFailure::cpal("build output stream", first));
                         }
                     }
                 };
-                stream.play().map_err(|e| format!("play stream: {e}"))?;
+                output_diagnostic("build output stream", "success");
+                stream.play().map_err(|e| OutputFailure::cpal("play stream", e))?;
+                output_diagnostic("play stream", "accepted");
                 Ok(Stream::Device {
                     _stream: stream,
                     _device: device,
+                    follow_default,
                 })
             }
         }
@@ -1238,7 +1382,24 @@ impl Player {
         initial_volume: f32,
         title: &str,
     ) -> Result<Self, String> {
-        let output = Output::find(id)?;
+        let source = Arc::new(source);
+        open_output(cfg!(target_os = "windows") && id.is_none(), &PHYSICAL_DEFAULT,
+            |physical| Self::play_owned_once(source.clone(), sample_rate, channels,
+                id, eq.clone(), initial_volume, title, physical), thread::sleep)
+            .map_err(|e| e.message)
+    }
+
+    fn play_owned_once(
+        source: Arc<Vec<f32>>,
+        sample_rate: u32,
+        channels: u16,
+        id: Option<&str>,
+        eq: Arc<EqShared>,
+        initial_volume: f32,
+        title: &str,
+        physical_default: bool,
+    ) -> Result<Self, OutputFailure> {
+        let output = Output::find(id, physical_default)?;
         let src_channels = channels.max(1) as usize;
         let src_rate = sample_rate.max(1);
         let (out_rate, out_channels) = output.format(src_rate);
@@ -1406,15 +1567,30 @@ impl Player {
         title: &str,
         playing: bool,
     ) -> Result<Self, String> {
-        let duration_ms = if duration_ms == 0 {
-            reader.duration_ms
-        } else {
-            duration_ms
-        };
-        let output = Output::find(id)?;
+        let duration_ms = if duration_ms == 0 { reader.duration_ms } else { duration_ms };
+        let (player, song, out_rate, out_channels) = open_output(
+            cfg!(target_os = "windows") && id.is_none(), &PHYSICAL_DEFAULT,
+            |physical| Self::open_decoder_once(&reader, duration_ms, id, eq.clone(), initial_volume, title, playing, physical),
+            thread::sleep,
+        ).map_err(|e| e.message)?;
+        thread::spawn(move || run_stream_producer(reader, song, out_rate, out_channels));
+        Ok(player)
+    }
+
+    fn open_decoder_once(
+        reader: &StreamDecoder,
+        duration_ms: u64,
+        id: Option<&str>,
+        eq: Arc<EqShared>,
+        initial_volume: f32,
+        title: &str,
+        playing: bool,
+        physical_default: bool,
+    ) -> Result<(Self, Arc<Song>, u32, u16), OutputFailure> {
+        let output = Output::find(id, physical_default)?;
         let (out_rate, out_channels) = output.format(reader.rate);
         let out_ch = out_channels.max(1) as usize;
-        let song = Arc::new(Song::of(&reader, out_rate, out_ch, duration_ms));
+        let song = Arc::new(Song::of(reader, out_rate, out_ch, duration_ms));
         let shared = Arc::new(StreamShared {
             mix: Mutex::new(Mix::new(song.clone(), out_ch)),
             heard: Mutex::new(Heard::default()),
@@ -1507,8 +1683,7 @@ impl Player {
             }
             sh.gain.store(fade.to_bits(), Ordering::Relaxed);
         })?;
-        thread::spawn(move || run_stream_producer(reader, song, out_rate, out_channels));
-        Ok(Self {
+        Ok((Self {
             inner: PlayerInner::Stream(StreamInner {
                 stream,
                 shared,
@@ -1516,7 +1691,7 @@ impl Player {
                 seen_handovers: AtomicU64::new(0),
             }),
             lost,
-        })
+        }, song, out_rate, out_channels))
     }
 
     /// Mixes the start of another song into the end of this one, in the same stream. Replaces a
@@ -1765,7 +1940,12 @@ impl Player {
             Stream::Silent { .. } => false,
             #[cfg(target_os = "linux")]
             Stream::Server(stream) => stream.is_lost(),
-            Stream::Device { .. } => self.lost.load(Ordering::Relaxed),
+            Stream::Device { follow_default, .. } => {
+                if !self.lost.load(Ordering::Relaxed) && follow_default.as_ref().is_some_and(FollowDefault::changed) {
+                    self.lost.store(true, Ordering::Relaxed);
+                }
+                self.lost.load(Ordering::Relaxed)
+            }
         }
     }
 
@@ -2061,6 +2241,93 @@ mod clicks {
         // Another song begins at its own place.
         heard.took(48 * 5, 480, start + ms(10), Some(ms(90)), 48_000);
         assert_eq!(heard.frame(start + ms(20), 48_000), 48 * 5);
+    }
+
+    #[test]
+    fn output_diagnostic_is_opt_in_and_bounded() {
+        assert!(!write_output_diagnostic(None, "build", "disabled"));
+        let line = output_diagnostic_line("build", "error\nwith\0controls");
+        assert!(line.ends_with("build: error with controls\n"));
+        assert_eq!(line.lines().count(), 1);
+        let path = std::env::temp_dir().join(format!("kurotify-output-diag-{}-{}.log",
+            std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        assert!(write_output_diagnostic(Some(&path), "build", "success"));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("build: success"));
+        std::fs::write(&path, vec![b'x'; OUTPUT_DIAG_LIMIT as usize]).unwrap();
+        assert!(!write_output_diagnostic(Some(&path), "build", "too large"));
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), OUTPUT_DIAG_LIMIT);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn com_apartment_conflict_follows_exact_current_default() {
+        let selected = AtomicBool::new(false);
+        let mut attempts = Vec::new();
+        let conflict = || OutputFailure::cpal("default output config", cpal::Error::with_message(
+            cpal::ErrorKind::BackendError, "Failed to get audio client (os error -2147417850)"));
+        let result = open_output(true, &selected, |physical| {
+            attempts.push(physical);
+            if physical { Ok(()) } else { Err(conflict()) }
+        }, |_| panic!("COM mode conflicts should not sleep/retry on the same endpoint path"));
+        assert!(result.is_ok());
+        assert_eq!(attempts, [false, true]);
+        assert!(selected.load(Ordering::Relaxed));
+
+        attempts.clear();
+        assert!(open_output(true, &selected, |physical| {
+            attempts.push(physical); Ok(())
+        }, |_| {}).is_ok());
+        assert_eq!(attempts, [true], "no repeated async activation failure");
+
+        attempts.clear();
+        let explicit: Result<(), _> = open_output(false, &selected, |physical| {
+            attempts.push(physical); Err(conflict())
+        }, |_| {});
+        assert!(explicit.is_err());
+        assert_eq!(attempts, [false], "never redirect a chosen output");
+
+        let unrelated: Result<(), _> = open_output(true, &AtomicBool::new(false), |_| {
+            Err(OutputFailure::cpal("default output config", cpal::Error::with_message(
+                cpal::ErrorKind::BackendError, "other backend failure")))
+        }, |_| {});
+        assert!(unrelated.is_err());
+        assert!(!default_endpoint_changed(&"headphones", Some(&"headphones")));
+        assert!(default_endpoint_changed(&"headphones", Some(&"speakers")));
+        assert!(default_endpoint_changed(&"headphones", None));
+    }
+
+    #[test]
+    fn transient_output_open_retries_are_bounded() {
+        let mut attempts = 0;
+        let mut delays = Vec::new();
+        let result = retry_output(|| {
+            attempts += 1;
+            if attempts == 3 { Ok(7) } else {
+                Err(OutputFailure::cpal("open", cpal::Error::new(cpal::ErrorKind::DeviceNotAvailable)))
+            }
+        }, |d| delays.push(d.as_millis()));
+        assert_eq!(result.ok(), Some(7));
+        assert_eq!(delays, [100, 250]);
+
+        attempts = 0;
+        delays.clear();
+        let result: Result<(), _> = retry_output(|| {
+            attempts += 1;
+            Err(OutputFailure::cpal("open", cpal::Error::new(cpal::ErrorKind::StreamInvalidated)))
+        }, |d| delays.push(d.as_millis()));
+        assert!(result.err().unwrap().message.contains("open"));
+        assert_eq!(attempts, 4);
+        assert_eq!(delays, [100, 250, 500]);
+
+        attempts = 0;
+        delays.clear();
+        let result: Result<(), _> = retry_output(|| {
+            attempts += 1;
+            Err(OutputFailure::cpal("open", cpal::Error::new(cpal::ErrorKind::PermissionDenied)))
+        }, |d| delays.push(d.as_millis()));
+        assert!(result.is_err());
+        assert_eq!(attempts, 1);
+        assert!(delays.is_empty());
     }
 
     #[test]

@@ -421,7 +421,7 @@ impl Desk {
                 OfflineManifest::default()
             }
         };
-        let player = Player::spawn_with(s.clone(), cache);
+        let player = Player::spawn_with(s.clone(), cache.clone());
         player.on_playback_change(tray::wake);
         let audio = player.snapshot();
         player.set_volume(prefs.volume);
@@ -474,6 +474,8 @@ impl Desk {
             rx,
             waiting: Default::default(),
             player,
+            audio_cache: cache,
+            connectivity: Default::default(),
             audio: audio.clone(),
             local: audio,
             prefs,
@@ -720,7 +722,7 @@ impl Desk {
         self.serial += 1;
         self.errors.remove(&r);
         self.loading.insert(r.clone(), self.serial);
-        self.jobs.load(r, self.serial)
+        self.jobs.load(r, self.serial, self.offline())
     }
     pub fn ensure(&mut self, r: &Route) {
         if !r.is_local()
@@ -1343,7 +1345,7 @@ impl Desk {
         let playable: Vec<usize> = tracks
             .iter()
             .enumerate()
-            .filter(|(_, t)| t.playable && !self.track_blocked(t))
+            .filter(|(_, t)| t.playable && !self.track_blocked(t) && !self.missing_offline(t))
             .map(|(i, _)| i)
             .collect();
         if playable.is_empty() {
@@ -1846,6 +1848,9 @@ impl Desk {
         }
         // By place, not by song: a list may have the same one twice.
         let start = ts.iter().take(idx).filter(|t| !self.track_blocked(t)).count().min(tracks.len() - 1);
+        // Keep the full context so reconnecting restores the following songs in place.
+        let Some(start) = (start..tracks.len()).chain(0..start)
+            .find(|&i| !self.missing_offline(&tracks[i])) else { return };
         self.expect_start(label, uri, &tracks[start]);
         let first = tracks[start].uri.clone();
         self.player
@@ -1853,7 +1858,7 @@ impl Desk {
         self.go_on_from(&first)
     }
     pub fn single(&mut self, t: &Track) {
-        if self.track_blocked(t) {
+        if self.track_blocked(t) || self.missing_offline(t) {
             return;
         }
         self.dj.cancel();
@@ -2059,7 +2064,11 @@ impl Desk {
         }
         if !restore {
             if let Some(Page::Track(t)) = p.as_deref() {
-                self.single(t);
+                if self.missing_offline(t) {
+                    ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"));
+                } else {
+                    self.single(t);
+                }
                 return;
             }
         }
@@ -2104,7 +2113,11 @@ impl Desk {
                 self.v.restore = Some(other)
             }
         } else if let Some((l, u, ts)) = data.filter(|x| !x.2.is_empty()) {
-            self.start(&l, &u, &ts, 0)
+            if self.offline() && ts.iter().all(|t| self.missing_offline(t) || self.track_blocked(t)) {
+                ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"));
+            } else {
+                self.start(&l, &u, &ts, 0)
+            }
         } else {
             ctx.toast(
                 Some(Icon::Info),
@@ -2129,6 +2142,7 @@ impl Desk {
     }
     pub fn tick(&mut self, ctx: &mut Context) {
         self.art.away = false;
+        self.connectivity_tick(ctx);
         self.themes_tick(ctx);
         self.visuals_tick(ctx);
         self.transfer_tick(ctx);
@@ -2733,13 +2747,10 @@ impl Desk {
                 self.movie.available = Some(false);
             }
         }
-        let can_canvas =
-            uri.starts_with("spotify:track:") && !ctx.software_renderer();
-        let panel = (self.v.pane == Pane::Details
-            || self.v.expanded
-            || (self.route == Route::SpicyLyrics && self.extra.kuro_lyrics_cinema))
-            && !ctx.software_renderer()
-            && !uri.is_empty();
+        let can_canvas = uri.starts_with("spotify:track:") && !ctx.software_renderer();
+        // tick runs before layout. Consume the last frame's requests together: the stage,
+        // cinema and Details can share a decoder, or hide their art when space runs out.
+        let visible = std::mem::take(&mut self.movie.requested) && can_canvas;
         // Look up Canvas metadata as soon as a track starts, so opening Now Playing does not
         // depend on the first request completing. Failures are retried instead of cached as
         // "unavailable", which used to last until the next track change.
@@ -2752,10 +2763,6 @@ impl Desk {
             let token = self.movie.next_token();
             self.movie.meta_task = Some(self.jobs.canvas_meta(uri.to_owned(), token));
         }
-        let visible = panel
-            && (self.v.pane == Pane::Details
-                || self.v.stage.mode == 0
-                || (self.route == Route::SpicyLyrics && self.extra.kuro_lyrics_cinema));
         if !visible || !self.extra.canvas {
             // Let the closing animation finish and avoid decoding again on a quick reopen.
             if !self.extra.canvas || ctx.time - self.movie.last_visible > 1. {

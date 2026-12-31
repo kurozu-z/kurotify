@@ -11,13 +11,81 @@ const DEFAULT_MAX_BYTES: u64 = 512 * 1024 * 1024;
 /// that was cut off by a crash or a kill.
 const STALE_TMP: Duration = Duration::from_secs(60 * 60);
 
+#[test]
+fn offline_audio_indexes_completed_files_across_qualities() {
+    let root = std::env::temp_dir().join(format!("kuro-offline-{}-{:?}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos()));
+    let cache = AudioCache::new(&root, 1024 * 1024);
+    fs::create_dir_all(cache.pinned_dir()).unwrap();
+    for name in ["a.low.ogg", "b.high.ogg.tmp", "pinned/c.ogg"] {
+        fs::write(root.join(name), [0u8; 128]).unwrap();
+    }
+    fs::write(root.join("d.auto.ogg"), [0u8; 4]).unwrap();
+    let loader = cache.clone();
+    for mb in [5120, 10240] {
+        cache.set_limit(mb * 1024 * 1024);
+        assert_eq!(loader.max_bytes(), mb * 1024 * 1024);
+        let path = root.join("prefs.json");
+        let prefs = crate::user_data::Preferences { audio_cache_limit_mb: mb, ..Default::default() };
+        crate::user_data::save_preferences_to(&path, &prefs).unwrap();
+        assert_eq!(crate::user_data::load_preferences_from(&path).audio_cache_limit_mb, mb);
+    }
+    let index = cache.offline_audio();
+    for (key, saved) in [("a",true),("b",false),("c",true),("d",false)] {
+        let uri = format!("spotify:track:{key}");
+        assert_eq!(!index.missing(&uri), saved);
+        assert_eq!(cache.open_offline(&uri).is_some(), saved);
+    }
+    assert!(!index.missing("spotify:local:example"));
+    fs::remove_dir_all(root).unwrap();
+}
+
 #[derive(Clone, Debug)]
 pub struct AudioCache {
     dir: PathBuf,
-    max_bytes: u64,
+    max_bytes: std::sync::Arc<AtomicU64>,
+}
+
+/// Completed audio only. A snapshot keeps filesystem work out of the UI and queue loops.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct OfflineAudio(std::collections::HashSet<String>);
+
+const QUALITIES: [&str; 6] = ["lossless", "very_high", "high", "auto", "normal", "low"];
+
+impl OfflineAudio {
+    pub fn missing(&self, uri: &str) -> bool {
+        uri.starts_with("spotify:") && !crate::local_files::is_local_uri(uri)
+            && !self.0.contains(&AudioCache::pin_key(uri))
+    }
 }
 
 impl AudioCache {
+    pub fn offline_audio(&self) -> OfflineAudio {
+        let mut index = OfflineAudio::default();
+        for (folder, pinned) in [(self.dir.clone(), false), (self.pinned_dir(), true)] {
+            for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+                let name = entry.file_name();
+                let Some(stem) = name.to_str().and_then(|s| s.strip_suffix(".ogg")) else { continue };
+                let key = if pinned { stem } else {
+                    let Some((key, quality)) = stem.rsplit_once('.') else { continue };
+                    if !QUALITIES.contains(&quality) { continue; }
+                    key
+                };
+                if entry.metadata().is_ok_and(|m| m.is_file() && m.len() >= 64) {
+                    index.0.insert(key.to_owned());
+                }
+            }
+        }
+        index
+    }
+
+    /// Respect the requested quality online. Offline any completed copy is usable.
+    pub fn open_offline(&self, uri: &str) -> Option<(u32, fs::File)> {
+        self.open(uri).or_else(|| QUALITIES.iter().find_map(|tag| {
+            let key = Self::key_for(uri, tag);
+            Self::read_entry(&self.data_path_for(&key), &self.format_path_for(&key))
+        }))
+    }
+
     /// Default cache directory: `%LOCALAPPDATA%\kurotify\cache\audio`
     /// (or `$KUROTIFY_CACHE/audio` when set).
     pub fn default_dir() -> Self {
@@ -28,14 +96,14 @@ impl AudioCache {
         };
         Self {
             dir: base.join("audio"),
-            max_bytes: DEFAULT_MAX_BYTES,
+            max_bytes: std::sync::Arc::new(AtomicU64::new(DEFAULT_MAX_BYTES)),
         }
     }
 
     pub fn new(dir: impl Into<PathBuf>, max_bytes: u64) -> Self {
         Self {
             dir: dir.into(),
-            max_bytes,
+            max_bytes: std::sync::Arc::new(AtomicU64::new(max_bytes)),
         }
     }
 
@@ -49,7 +117,11 @@ impl AudioCache {
     }
 
     pub fn max_bytes(&self) -> u64 {
-        self.max_bytes
+        self.max_bytes.load(Ordering::Relaxed)
+    }
+
+    pub fn set_limit(&self, bytes: u64) {
+        self.max_bytes.store(bytes, Ordering::Relaxed);
     }
 
     fn sanitize(uri: &str) -> String {
@@ -278,12 +350,12 @@ impl AudioCache {
             total = total.saturating_add(meta.len());
             entries.push((modified, meta.len(), path));
         }
-        if total <= self.max_bytes {
+        if total <= self.max_bytes() {
             return;
         }
         entries.sort_by_key(|(t, _, _)| *t);
         for (_, len, path) in entries {
-            if total <= self.max_bytes {
+            if total <= self.max_bytes() {
                 break;
             }
             if fs::remove_file(&path).is_ok() {

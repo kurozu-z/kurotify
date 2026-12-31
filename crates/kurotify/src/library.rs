@@ -922,7 +922,7 @@ impl Desk {
         self.current(&t.uri) && self.audio.context_uri == u
     }
     pub fn play_index(&mut self, name: &str, u: &str, ts: &[Track], idx: usize, now: f64) {
-        if ts.get(idx).is_none_or(|t| self.track_blocked(t)) {
+        if ts.get(idx).is_none_or(|t| self.track_blocked(t) || self.missing_offline(t)) {
             return;
         }
         if self.is_here(u, &ts[idx], idx) {
@@ -1147,7 +1147,8 @@ impl Desk {
             let src = list.order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
             let Some(t) = ts.get(src) else { continue };
             // Show the availability of this edition even when the player can try another.
-            ui.opacity = shown * if t.playable { 1. } else { 0.46 };
+            let missing = self.missing_offline(t);
+            ui.opacity = shown * if t.playable && !missing { 1. } else { 0.46 };
             let b = sub(area, 0., step * i as f32, w, if flat { h } else { h - 2. });
             let mid = |x: f32, w: f32| sub(b, x, 0., w, b.height());
             let id = ui.make_id(("row", list.limit, i, &t.uri));
@@ -1164,6 +1165,7 @@ impl Desk {
             let menu_open = matches!(&self.v.menu, Some(Menu::Song(song, _)) if song.uri == t.uri);
             let inside = r.hovered || self.over(ui, all) || menu_open;
             let hover = ui.ctx.animate_bool(id.with("inside"), inside, Tuning::SNAP);
+            let play_hover = if missing { 0. } else { hover };
             // It comes at once and leaves a little more slowly, without trailing the pointer.
             let light = ui.ctx.animate_bool(id.with("light"), inside, Tuning::new(if inside { 0.09 } else { 0.16 }, 1.));
             let on = self.current(&t.uri);
@@ -1185,17 +1187,17 @@ impl Desk {
                     let ring = Rect::from_center_size(c, Vec2::splat(18.));
                     ui.painter().stroke(ring, Corner::Capsule, 1.6, WHITE.fade(0.4 + 0.35 * hover));
                 }
-            } else if hover > 0.01 {
+            } else if play_hover > 0.01 {
                 let glyph = if self.audio.is_on() && self.is_here(list.uri, t, i) { Icon::Pause } else { Icon::Play };
-                ui.painter().icon(index.center(), 15., glyph, WHITE.fade(hover));
+                ui.painter().icon(index.center(), 15., glyph, WHITE.fade(play_hover));
             }
-            if on && hover < 0.99 && !(choosing && pickable) {
+            if on && play_hover < 0.99 && !(choosing && pickable) {
                 let old = ui.opacity;
-                ui.opacity *= 1. - hover;
+                ui.opacity *= 1. - play_hover;
                 bars(ui, index.center(), 15., self.audio.is_on());
                 ui.opacity = old;
-            } else if hover < 0.99 && !(choosing && pickable) {
-                center(ui, index, &(i + 1).to_string(), if flat { 14.5 } else { 13. }, Weight::Regular, muted_color().fade(1. - hover));
+            } else if play_hover < 0.99 && !(choosing && pickable) {
+                center(ui, index, &(i + 1).to_string(), if flat { 14.5 } else { 13. }, Weight::Regular, muted_color().fade(1. - play_hover));
             }
             if list.art {
                 let z = if flat { 40. } else { h - 10. };
@@ -1205,7 +1207,7 @@ impl Desk {
             let y = b.height() * 0.5;
             let title = sub(b, text_x, if artists { y - 20. } else { y - 11. }, title_w, 22.);
             let (size, weight) = if flat { (14.5, Weight::Regular) } else { (14.5, Weight::Semibold) };
-            text(ui, title, name, size, weight, if on && t.playable { accent_color() } else { WHITE });
+            text(ui, title, name, size, weight, if on && t.playable && !missing { accent_color() } else { WHITE });
             let (mut on_artist, mut on_album) = (false, false);
             if artists {
                 let mut artists_x = text_x;
@@ -1283,6 +1285,8 @@ impl Desk {
                 } else if (mods.command || mods.ctrl || mods.shift) && pickable {
                     self.click_track_row_selection(ui, &list, i, mods.shift);
                     ui.ctx.request_repaint();
+                } else if self.missing_offline(t) {
+                    ui.ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"))
                 } else if self.track_blocked(t) {
                     ui.ctx.toast(Some(Icon::Warning), tr("This artist is blocked."))
                 } else {
@@ -2365,19 +2369,24 @@ impl Desk {
             note(ui, rpc_note);
         }
         if !searching { group(ui, tr("Storage")); }
-        if let Some(a) = self.setting(ui, tr("Cache limit after restart")) {
-            let limits = [128, 256, 512, 1024, 2048];
+        if let Some(a) = self.setting(ui, tr("Audio cache limit")) {
+            let limits = [128, 256, 512, 1024, 2048, 5120, 10240];
+            let labels = if i18n::current() == Language::Russian {
+                ["128 МБ", "256 МБ", "512 МБ", "1 ГБ", "2 ГБ", "5 ГБ", "10 ГБ"]
+            } else {
+                ["128 MB", "256 MB", "512 MB", "1 GB", "2 GB", "5 GB", "10 GB"]
+            };
             let mut i = limits
                 .iter()
                 .position(|v| *v == self.prefs.audio_cache_limit_mb)
                 .unwrap_or(2);
             if ui
                 .in_rect("limit", a, |ui| {
-                    ui.add(Segmented::new(&mut i, &["128", "256", "512", "1G", "2G"]).width(a.width()))
+                    ComboBox::new(&mut i, &labels).width(a.width()).max_height(280.).show(ui)
                 })
-                .changed()
             {
                 self.prefs.audio_cache_limit_mb = limits[i];
+                self.audio_cache.set_limit(limits[i] * 1024 * 1024);
                 self.save()
             }
         }

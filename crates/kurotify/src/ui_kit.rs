@@ -76,6 +76,7 @@ impl Look {
     /// A version without any theme.
     pub fn usual(skin: Skin) -> Self {
         match skin {
+            Skin::Mono => Self { radius: 6., gap: 8., side: 286., row: 48., card: 168., space: 20., ..Self::default() },
             Skin::Glass => Self::default(),
             Skin::Spotify => Self { radius: 8., gap: 8., side: 320., row: 50., space: 20., ..Self::default() },
             Skin::Apple => Self { radius: 18., gap: 10., side: 276., row: 52., card: 184., space: 21., blur: 32., ..Self::default() },
@@ -2541,7 +2542,7 @@ impl Desk {
         let lit = always_white(ui.ctx);
         let light = ui.ctx.negative();
         let mut p = ui.painter();
-        if big && shade < 0.05 {
+        if big && shade < 0.05 && !css::mono() {
             p.shadow(a, corner, 19., Color::black(if light { 0.16 } else { 0.38 }))
         }
         let uv = |aspect: f32| if full_uv { rect(0., 0., 1., 1.) } else { fill_uv(aspect, a) };

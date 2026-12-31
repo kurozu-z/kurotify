@@ -7841,6 +7841,9 @@ async fn pictures_of_the_themes() {
         // A background is part of the theme here. Without one the cover is seen as always.
         css::set_backdrop(css::theme_has_bg(), false);
         let mut views = vec![(list("m_rain"), Pane::None), (Route::home(), Pane::None), (Route::item("spotify:artist:juno"), Pane::Queue), (Route::home(), Pane::Lyrics)];
+        if css::mono() {
+            views.swap(0, 1);
+        }
         // That version has a light side too, and writes the name of the listener below its sidebar.
         let account = w.desk().pages.get(&Route::Profile).cloned();
         if css::apple() {
@@ -7898,6 +7901,7 @@ async fn update_views_in_every_theme() {
             Skin::Glass => "glass",
             Skin::Spotify => "spotify",
             Skin::Apple => "apple",
+            Skin::Mono => "mono",
         };
         for (appearance, mode) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
             if skin != Skin::Apple && appearance == Appearance::Light {
@@ -9925,4 +9929,207 @@ async fn soundcloud_native_webview_proof_review() {
     w.wait().await;
     assert_eq!(w.desk_ref().transfer.fixture_selected_count(), 1);
     // Stop before matching and any account write.
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn mono_screens() {
+    let mut w = Walk::playing((1440, 920)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Mono);
+    w.desk().v.pane = Pane::None;
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    w.wait().await;
+    assert_eq!(w.desk().extra.skin, Some(Skin::Mono));
+    w.save("mono-home");
+    w.go(Route::item("spotify:album:water")).await;
+    w.wait().await;
+    w.save("mono-album");
+    w.desk().extra.set_theme_setting("paper", Some(serde_json::json!("Graphite")));
+    w.wait().await;
+    w.save("mono-graphite");
+    w.go(Route::home()).await;
+    w.wait().await;
+    w.save("mono-home-graphite");
+    w.go(Route::Themes).await;
+    w.save("mono-themes");
+}
+
+/// The same video feeds two widgets. Closing Details must leave the stage playing.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn canvas_stage_lifetime() {
+    let mut w = Walk::new((1600, 900)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.canvas = true;
+    w.desk().extra.kuro_canvas_full_bleed = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.play("water", 1, 74_000, false).await;
+    w.go(Route::home()).await;
+    assert!(w.desk().audio.is_playing());
+    assert!(!w.desk().movie.busy());
+    w.desk().movie.meta_loaded(canvas::CanvasInfo { uri: "fixture:video".into(), ..Default::default() });
+    w.click(tr("Song details"));
+    w.wait().await;
+    assert!(w.desk().v.pane == Pane::Details);
+    assert!(w.desk().has_active_canvas(), "Details should request the video");
+    let first = Arc::downgrade(&w.desk().movie.frames[0]);
+    let token = w.desk().movie.token;
+    w.click(tr("Expand player"));
+    w.wait().await;
+    // The inspector also has a Lyrics tab. Press the button in the player below it.
+    let lyrics = w.host.ctx.access_nodes().iter()
+        .filter(|n| n.label == tr("Lyrics"))
+        .map(|n| n.rect.center())
+        .max_by(|a, b| a.y.total_cmp(&b.y)).expect("player lyrics button");
+    w.press(lyrics);
+    w.wait().await;
+    assert!(w.desk().v.expanded && w.desk().v.stage.mode == 1 && w.desk().v.pane == Pane::Details);
+    w.save("canvas-both");
+    w.click(tr("Close panel"));
+    w.at(Vec2::ZERO);
+    let closed = w.host.ctx.time;
+    w.frames(100);
+    assert!(w.desk().has_active_canvas(), "video lost after the one-second grace period");
+    for _ in 0..66 {
+        w.host.step(&mut w.app, 0.1, &[]);
+    }
+    assert!(w.host.ctx.time - closed > 8.);
+    assert!(w.desk().v.pane == Pane::None && w.desk().v.stage.mode == 1 && w.desk().v.expanded);
+    assert!(w.desk().has_active_canvas(), "closing Details dropped the stage video");
+    let art = w.host.ctx.access_nodes().iter().find(|n| n.label == tr("Pause") && n.rect.width() > 200.).expect("stage artwork").rect;
+    let pixel = (art.center().y as usize * w.size.0 as usize + art.center().x as usize) * 4;
+    let before = w.host.pixels()[pixel];
+    w.save("canvas-stage-a");
+    w.host.step(&mut w.app, 1. / worker::FPS, &[]);
+    let after = w.host.pixels()[pixel];
+    w.save("canvas-stage-b");
+    assert!(before.abs_diff(after) > 100, "stage pixel stayed still: {before} -> {after}");
+    assert!(Arc::ptr_eq(&first.upgrade().unwrap(), &w.desk().movie.frames[0]));
+    assert_eq!(w.desk().movie.token, token, "video was requested again");
+    w.desk().extra.canvas = false;
+    w.frames(1);
+    assert!(w.desk().movie.frames.is_empty() && !w.desk().movie.busy());
+    w.desk().extra.canvas = true;
+    w.wait().await;
+    assert!(w.desk().has_active_canvas(), "lyrics stage should also start a video on its own");
+    w.click(tr("Close player"));
+    w.wait().await;
+    w.frames(90);
+    assert!(w.desk().movie.frames.is_empty() && !w.desk().movie.busy(), "no visible consumers");
+    w.click(tr("Expand player"));
+    w.wait().await;
+    assert!(w.desk().has_active_canvas());
+    let old = w.desk().movie.uri.clone();
+    w.play("water", 2, 12_000, true).await;
+    assert_ne!(w.desk().movie.uri, old);
+    assert_eq!(w.desk_ref().movie.uri, w.desk_ref().audio.now_playing.as_ref().unwrap().uri);
+    assert!(w.desk().movie.frames.is_empty() && w.desk().movie.info.is_none());
+}
+
+/// When lyrics fill the window, the hidden artwork must not keep a video alive.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn canvas_stage_narrow() {
+    let mut w = Walk::playing((540, 780)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.canvas = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.wait().await;
+    w.desk().movie.meta_loaded(canvas::CanvasInfo { uri: "fixture:video".into(), ..Default::default() });
+    w.desk().expand_player();
+    w.wait().await;
+    assert!(w.desk().has_active_canvas());
+    w.desk().show_mode(1);
+    w.wait().await;
+    w.frames(90);
+    assert!(w.desk().v.expanded && w.desk().v.stage.mode == 1);
+    assert!(w.desk().movie.frames.is_empty() && !w.desk().movie.busy());
+    w.desk().show_mode(0);
+    w.wait().await;
+    assert!(w.desk().has_active_canvas());
+}
+
+/// A sparse, disposable cache for the offline walk. The normal lab cache contains every song.
+struct OfflineWalkCache {
+    root: PathBuf,
+    previous: Option<std::ffi::OsString>,
+}
+
+impl OfflineWalkCache {
+    fn new() -> Self {
+        let fixture = PathBuf::from(std::env::var_os("KUROTIFY_FIXTURE").expect("synthetic lab fixture"));
+        let source = fixture.join("silence.ogg");
+        assert!(source.is_file(), "generate the lab's silent audio fixture first");
+        let root = std::env::temp_dir().join(format!("kurotify-offline-walk-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&root).expect("unique disposable test directory");
+        let cache = Self { root, previous: std::env::var_os("KUROTIFY_CACHE") };
+        let audio = cache.root.join("audio");
+        std::fs::create_dir(&audio).expect("isolated audio fixture directory");
+        for song in ["water0", "water2"] {
+            std::fs::copy(&source, audio.join(format!("{song}.auto.ogg"))).expect("silent fixture");
+            std::fs::write(audio.join(format!("{song}.auto.fmt")), b"2").expect("fixture format");
+        }
+        // Ignored UI walks run serially; this setting is process-local and restored on exit.
+        std::env::set_var("KUROTIFY_CACHE", &cache.root);
+        cache
+    }
+}
+
+impl Drop for OfflineWalkCache {
+    fn drop(&mut self) {
+        match &self.previous {
+            Some(value) => std::env::set_var("KUROTIFY_CACHE", value),
+            None => std::env::remove_var("KUROTIFY_CACHE"),
+        }
+        // Only the unique directory created above, never the user's/shared lab cache.
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE/silence.ogg, serial execution and a GPU"]
+async fn offline_audio_walk() {
+    let cache = OfflineWalkCache::new();
+    let mut w = Walk::new((1440, 920)).await;
+    assert_eq!(w.desk().audio_cache.dir(), cache.root.join("audio"));
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Mono);
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.desk().v.pane = Pane::None;
+    w.play("water", 0, 8_000, false).await;
+    let r = Route::item("spotify:album:water");
+    w.go(r.clone()).await;
+    let page = w.desk().pages[&r].clone();
+    let (label, uri, songs) = page.playback().unwrap();
+    let index = w.desk().audio_cache.offline_audio();
+    w.app.0.set_connectivity(&mut w.host.ctx, Some(index));
+    w.wait().await;
+    assert!(!w.desk().missing_offline(&songs[0]));
+    assert!(w.desk().missing_offline(&songs[1]));
+    assert!(!w.desk().missing_offline(&songs[2]));
+    w.save("offline-album");
+    w.desk().play_index(label, uri, songs, 1, 0.);
+    w.wait().await;
+    assert_eq!(w.desk_ref().audio.now_playing.as_ref().unwrap().uri, songs[0].uri);
+    w.desk().player.next();
+    w.wait().await;
+    assert_eq!(w.desk_ref().audio.now_playing.as_ref().unwrap().uri, songs[2].uri);
+    assert!(w.desk().audio.is_playing());
+    w.app.0.set_connectivity(&mut w.host.ctx, None);
+    w.wait().await;
+    assert!(!w.desk().missing_offline(&songs[1]));
+    assert!(w.desk().audio.is_playing());
+    w.save("online-album");
+    w.desk().v.settings_query = tr("Audio cache limit").into();
+    w.go(Route::Settings).await;
+    w.save("offline-storage");
 }

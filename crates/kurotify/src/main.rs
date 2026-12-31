@@ -8,6 +8,7 @@ mod autostart;
 mod chrome;
 mod connect;
 mod cover_cache;
+mod connectivity;
 mod cover_view;
 mod credits;
 mod css;
@@ -49,6 +50,7 @@ mod offline;
 mod pace;
 mod pages;
 mod picture;
+mod mono;
 mod visuals;
 mod transfer;
 mod playback;
@@ -1090,6 +1092,8 @@ struct Desk {
     /// Events that arrived while nobody saw the window.
     waiting: VecDeque<Event>,
     player: Player,
+    audio_cache: AudioCache,
+    connectivity: connectivity::Connectivity,
     audio: Arc<PlayerState>,
     local: Arc<PlayerState>,
     prefs: Preferences,

@@ -549,6 +549,11 @@ impl Desk {
         if let (Page::Artist(a), true) = (p, css::apple()) {
             return self.artist_apple(ui, a, &h);
         }
+        if let Page::Album(album) = p {
+            if css::mono() && !album.tracks.is_empty() && ui.available_width() >= 680. {
+                return self.mono_album(ui, album, &h, order.as_deref());
+            }
+        }
         self.head(ui, &h, order.as_deref());
         ui.space(if css::apple() { 20. } else { 12. });
         // A playlist has its description in the head there.
@@ -1262,6 +1267,15 @@ impl Desk {
         }
         let labels: Vec<_> = chips.iter().map(|c| c.1.as_str()).collect();
         let active = chips.iter().position(|c| c.0 == id).unwrap_or(0);
+        if css::mono() && id.is_empty() {
+            if let Some(data) = h.filter(|data| !data.sections.is_empty()) {
+                self.v.home_prev = None;
+                if let Some(n) = self.mono_home(ui, data, &labels, active) {
+                    self.go(Route::Home(chips[n].0.clone()));
+                }
+                return;
+            }
+        }
         let picked = self.choices(ui, "facets", &labels, active);
         ui.space(16.);
         self.home_cards(ui, route, h);
@@ -2161,6 +2175,9 @@ impl Desk {
         if dragging {
             ui.opacity *= 0.5;
         }
+        if c.track.as_ref().is_some_and(|t| self.missing_offline(t)) {
+            ui.opacity *= 0.46;
+        }
         let played = draw(self, ui, &r, h);
         ui.opacity = old;
         if played {
@@ -2276,7 +2293,7 @@ impl Desk {
     }
     /// Opens all cards of a shelf on their own page, and those in view fly there from their places in
     /// `shelf`. Where Spotify has more of them than these, these are there until its answer comes.
-    fn open_cards_page(&mut self, ctx: &mut Context, title: &str, subtitle: Option<&str>, cards: &[Card], all: Option<Route>, shelf: Option<Shelf>) {
+    pub(crate) fn open_cards_page(&mut self, ctx: &mut Context, title: &str, subtitle: Option<&str>, cards: &[Card], all: Option<Route>, shelf: Option<Shelf>) {
         // Pages of the Music version all change in the same way.
         let shelf = shelf.filter(|_| !css::apple());
         let from = shelf.clone().map(|s| (self.route.clone(), s));
@@ -2846,7 +2863,7 @@ impl Desk {
 
     // ----- opening and playing -----
 
-    fn choose(&mut self, ctx: &mut Context, c: &Card, autoplay: bool) {
+    pub(crate) fn choose(&mut self, ctx: &mut Context, c: &Card, autoplay: bool) {
         if kurotify_core::dj::is_uri(&c.uri) {
             if autoplay {
                 self.play_route(ctx, Route::item(kurotify_core::dj::URI));
@@ -2884,6 +2901,8 @@ impl Desk {
                     return;
                 }
                 self.toggle()
+            } else if self.missing_offline(t) {
+                ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"));
             } else if self.track_blocked(t) {
                 ctx.toast(Some(Icon::Warning), tr("This artist is blocked."));
             } else {
@@ -2931,7 +2950,7 @@ impl Desk {
     /// The play button of a card, as visible as `shown` says.
     pub fn card_play(&self, ui: &mut Ui, id: Id, b: Rect, c: &Card, shown: f32) -> bool {
         // There is nothing of an author that plays as a whole.
-        if c.uri.starts_with("spotify:author:") {
+        if c.uri.starts_with("spotify:author:") || c.track.as_ref().is_some_and(|t| self.missing_offline(t)) {
             return false;
         }
         // Register the same target on every frame, even when the overlay is transparent.

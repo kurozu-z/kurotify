@@ -59,6 +59,11 @@ impl ApiClient {
         }
     }
 
+    /// Drop the connection pool after a network change, keeping the login and proxy.
+    pub fn reconnect(&mut self) {
+        self.http = build_http();
+    }
+
     async fn bearer(&self) -> Result<String, SpotifyError> {
         if let Some(session) = &self.session {
             return session.token().await;

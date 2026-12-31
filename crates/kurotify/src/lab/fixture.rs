@@ -68,6 +68,15 @@ fn dir() -> Option<PathBuf> {
 pub fn active() -> bool {
     dir().is_some()
 }
+/// Alternating light and dark NV12 frames for checking the actual Canvas renderer offline.
+pub fn canvas_frames() -> Vec<Arc<Vec<u8>>> {
+    let pixels = (worker::VW * worker::VH) as usize;
+    [48, 210].into_iter().map(|y| {
+        let mut frame = vec![128; pixels * 3 / 2];
+        frame[..pixels].fill(y);
+        Arc::new(frame)
+    }).collect()
+}
 /// Bytes of a cover named by a `fixture:` url. `None` leaves the url to the network.
 pub fn image(url: &str) -> Option<Vec<u8>> {
     std::fs::read(dir()?.join("art").join(url.strip_prefix("fixture:")?)).ok()

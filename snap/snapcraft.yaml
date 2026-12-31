@@ -1,7 +1,7 @@
 name: kurotify
 title: Kurotify
 base: core24
-version: '0.2.4'
+version: '0.2.5'
 summary: Independent Spotify client with Liquid Glass UI
 description: |
   Kurotify is an independent native Spotify client written in Rust with its

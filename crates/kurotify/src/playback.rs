@@ -83,6 +83,8 @@ pub struct Movie {
     pub task: Option<tokio::task::JoinHandle<()>>,
     pub frames: Vec<Arc<Vec<u8>>>,
     pub start: f64,
+    /// Set by any visible artwork slot, including while it still shows the cover.
+    pub requested: bool,
     pub last_visible: f64,
     pub token: u64,
     pub meta_retry_at: f64,
@@ -105,7 +107,11 @@ impl Movie {
         *self = Self::default();
         self.token = token;
     }
+    pub fn request_if_visible(&mut self, ui: &Ui, area: Rect) {
+        self.requested |= ui.opacity > 0.001 && area.intersects(&ui.clip);
+    }
     pub fn release_video(&mut self, ctx: &mut Context) {
+        self.requested = false;
         if let Some(t) = self.task.take() {
             t.abort()
         }
@@ -1315,13 +1321,20 @@ impl Desk {
             let h = ui
                 .ctx
                 .animate_bool(ui.make_id((id, &entry.key, "hover")), hovered, Tuning::SNAP);
+            let old_opacity = ui.opacity;
+            let missing = self.missing_offline(t);
+            if missing { ui.opacity *= 0.46; }
+            let h = if missing { 0. } else { h };
             if flat {
-                return self.side_row(ui, b, &recent_item_from_track(t), t.explicit, h, false);
+                self.side_row(ui, b, &recent_item_from_track(t), t.explicit, h, false);
+                ui.opacity = old_opacity;
+                return;
             }
             let picked = picks && self.v.apple.line.as_ref().is_some_and(|l| l.0 == id && l.1 == entry.key);
             let by = ui.make_id((id, &entry.key, "by"));
             let from = self.v.right_targets.len();
             self.queue_row(ui, by, b, &recent_item_from_track(t), t.explicit, &format_ms(t.duration_ms), h, (picked, false));
+            ui.opacity = old_opacity;
             names.extend(self.v.right_targets[from..].iter().filter_map(|(a, menu)| match menu {
                 Menu::Artist { uri, name } => Some((entry.key.clone(), *a, ArtistRef { uri: uri.clone(), name: name.clone() })),
                 _ => None,
@@ -1393,7 +1406,9 @@ impl Desk {
             if picks && clicked && !r.double_clicked && !on_cover {
                 self.v.apple.line = Some((id.into(), entry.key.clone(), entry.snapshot))
             } else if (clicked || picks && r.double_clicked) && !menu {
-                if self.remote_target().is_some() {
+                if self.missing_offline(t) {
+                    ui.ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"));
+                } else if self.remote_target().is_some() {
                     ui.ctx.toast(
                         Some(Icon::Info),
                         tr("Queue is controlled on the active device."),

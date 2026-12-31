@@ -3472,7 +3472,8 @@ impl Desk {
             let face = if blue { picked_color(self.v.apple.bright) } else { Color::white(0.07 * hover).lerp(accent_color().fade(0.3), picked as u8 as f32) };
             let negative = if blue { ui.ctx.set_negative(false) } else { ui.ctx.negative() };
             let row_opacity = ui.opacity;
-            if !t.playable { ui.opacity *= 0.46; }
+            let missing = self.missing_offline(t);
+            if !t.playable || missing { ui.opacity *= 0.46; }
             let muted = if blue { Color::white(0.8) } else { MUTED };
             ui.painter().fill(b.shrink2(vec2(0., 1.)), 6., face);
             if i + 1 < n {
@@ -3485,7 +3486,7 @@ impl Desk {
             let art = sub(b, 40., (h - 40.) * 0.5, 40., 40.);
             if list.art {
                 self.cover(ui, art, &t.art, false, Icon::Music);
-                if hover > 0.01 && !choosing {
+                if hover > 0.01 && !choosing && !missing {
                     let i = if on && self.audio.is_on() { Icon::Pause } else { Icon::Play };
                     on_color(ui, |ui| {
                         ui.painter().fill(art, cover_radius(40.), Color::black(0.5 * hover));
@@ -3499,7 +3500,7 @@ impl Desk {
                 } else {
                     ui.painter().stroke(Rect::from_center_size(spot.center(), Vec2::splat(18.)), Corner::Capsule, 1.6, Color::white(0.4 + 0.35 * hover))
                 }
-            } else if hover > 0.5 && !list.art {
+            } else if hover > 0.5 && !list.art && !missing {
                 // An album has no covers to press, so the number becomes the button.
                 let i = if on && self.audio.is_on() { Icon::Pause } else { Icon::Play };
                 ui.painter().icon(spot.center(), 14., i, Color::white(hover))
@@ -3613,6 +3614,8 @@ impl Desk {
                     if pickable {
                         self.click_track_row_selection(ui, &list, i, keys.shift)
                     }
+                } else if self.missing_offline(t) {
+                    ui.ctx.toast(Some(Icon::Info), tr("Not cached for offline playback"))
                 } else if self.track_blocked(t) {
                     ui.ctx.toast(Some(Icon::Warning), tr("This artist is blocked."))
                 } else {

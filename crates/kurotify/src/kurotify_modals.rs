@@ -1626,7 +1626,7 @@ impl Desk {
         let ru = i18n::current() == Language::Russian;
         let e = &self.extra;
         let glasses: std::collections::BTreeMap<_, _> =
-            ["liquid-glass", "spotify", "apple-music"]
+            ["liquid-glass", "spotify", "apple-music", "mono"]
                 .into_iter()
                 .filter_map(|k| e.glasses.get(k).map(|v| (k, v)))
                 .collect();

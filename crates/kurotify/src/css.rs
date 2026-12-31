@@ -222,6 +222,21 @@ impl CustomTheme {
     }
     fn of(skin: Skin) -> Self {
         match skin {
+            Skin::Mono => Self {
+                bg_top: Some(Color::hex(0x191a1b)),
+                bg_bottom: Some(Color::hex(0x191a1b)),
+                accent: Some(Color::hex(if LIGHT.get() { 0xb03a1c } else { 0xff895e })),
+                muted: Some(Color::white(0.66)),
+                text: Some(Color::WHITE),
+                play_bg: Some(Color::WHITE),
+                play_color: Some(Color::BLACK),
+                button_bg: Some(Color::white(0.07)),
+                button_hover_bg: Some(Color::white(0.13)),
+                button_border: Some(Color::white(0.16)),
+                button_radius: Some(6.),
+                cover_radius: Some(3.),
+                ..Self::default()
+            },
             Skin::Glass => Self::default(),
             Skin::Spotify => Self::spotify(),
             Skin::Apple => Self::apple(),
@@ -334,7 +349,7 @@ pub const USUAL_BG: [Color; 2] = [Color::hex(0x4a3a82), Color::hex(0x161430)];
 fn over_theme(own: CustomTheme, palette: CustomTheme) -> CustomTheme {
     let theme = THEME.get();
     let all = own.over(theme).over(palette);
-    if spotify() || apple() {
+    if spotify() || apple() || mono() {
         return all;
     }
     if own.has_custom_bg() || BACKDROP.get() && (theme.has_custom_bg() || palette.has_custom_bg()) {
@@ -433,6 +448,10 @@ pub fn set_picture_missing(on: bool) {
 /// Whether the Apple Music version of the interface is drawn.
 pub fn apple() -> bool {
     SKIN.get() == Skin::Apple
+}
+
+pub fn mono() -> bool {
+    SKIN.get() == Skin::Mono
 }
 
 pub fn set_skin(skin: Skin) {

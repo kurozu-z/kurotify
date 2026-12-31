@@ -462,9 +462,10 @@ pub enum Skin {
     Glass,
     Spotify,
     Apple,
+    Mono,
 }
 impl Skin {
-    pub const ALL: [(Self, &'static str); 3] = [(Self::Apple, "Apple Music"), (Self::Spotify, "Spotify"), (Self::Glass, "Liquid Glass")];
+    pub const ALL: [(Self, &'static str); 4] = [(Self::Apple, "Apple Music"), (Self::Spotify, "Spotify"), (Self::Glass, "Liquid Glass"), (Self::Mono, "Kurotify Mono")];
 }
 /// How the line that is being sung lights up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -1272,6 +1273,8 @@ pub struct View {
     pub local_filter: String,
     /// What the page of files shows: 0 is what lies on this computer, and 1 the downloads.
     pub files_tab: u8,
+    pub mono_shelf: bool,
+    pub mono_record: usize,
     pub pane: Pane,
     pub last_pane: Pane,
     /// The pane that was closed is gone in the next frame, without its motion.

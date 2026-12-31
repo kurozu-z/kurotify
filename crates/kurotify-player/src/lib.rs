@@ -330,6 +330,7 @@ pub enum PlayerCommand {
     MuteClip(bool),
     StopClip,
     SetBlockedArtists(Vec<String>),
+    SetOffline(Option<Arc<kurotify_core::cache::OfflineAudio>>),
     SetOutput(Option<String>),
     ClearQueue,
     PlayNext(Track),
@@ -586,6 +587,7 @@ pub struct QueueModel {
     before_single_repeat: Option<RepeatMode>,
     revision: u64,
     skip_dj_speech: bool,
+    offline: Option<Arc<kurotify_core::cache::OfflineAudio>>,
     blocked_artists: HashSet<String>,
     /// Songs Spotify said cannot be played, and that indeed could not.
     broken: HashSet<String>,
@@ -616,6 +618,7 @@ impl Default for QueueModel {
             before_single_repeat: None,
             revision: 0,
             skip_dj_speech: false,
+            offline: None,
             blocked_artists: HashSet::new(),
             broken: HashSet::new(),
             mix_context: String::new(),
@@ -661,7 +664,8 @@ impl QueueModel {
     }
 
     fn is_blocked(&self, track: &Track) -> bool {
-        self.broken.contains(&track.uri) || track
+        (track.narration.is_none() && self.offline.as_ref().is_some_and(|c| c.missing(&track.uri)))
+            || self.broken.contains(&track.uri) || track
             .artists
             .iter()
             .any(|a| !a.uri.is_empty() && self.blocked_artists.contains(&a.uri))
@@ -1726,6 +1730,7 @@ impl Engine {
     }
 
     fn prefetch_uri(&mut self, uri: &str) {
+        if self.queue.offline.is_some() { return; }
         self.measure(uri);
         if uri.is_empty()
             || kurotify_core::local_files::is_local_uri(uri)
@@ -1883,7 +1888,11 @@ impl Engine {
     /// Opens a finished download. A file that does not play is deleted, so the
     /// track is fetched again instead of failing every time.
     fn open_cached(&self, uri: &str) -> Option<(u32, StreamDecoder)> {
-        let (format, file) = self.cache.open(uri)?;
+        let (format, file) = if self.queue.offline.is_some() {
+            self.cache.open_offline(uri)
+        } else {
+            self.cache.open(uri)
+        }?;
         self.cache.touch(uri);
         match cached_decoder(file) {
             Ok(decoder) => {
@@ -2085,12 +2094,16 @@ impl Engine {
     }
 
     fn fail(&mut self, message: String) {
+        self.fail_with_pause(message, false);
+    }
+
+    fn fail_with_pause(&mut self, message: String, paused: bool) {
         self.pending_paused = false;
         self.state.ab_repeat_available = false;
         self.state.ab_repeat.clear();
         self.state.audio_loading = false;
         self.state.playing = false;
-        self.state.paused = false;
+        self.state.paused = paused;
         self.state.error = Some(message);
         self.state.error_serial = self.state.error_serial.wrapping_add(1);
         self.player = None;
@@ -2173,6 +2186,10 @@ impl Engine {
                 opened = None;
                 self.cache.remove(&track.uri);
                 self.cache.remove_pin(&track.uri);
+            }
+            if opened.is_none() && self.queue.offline.is_some() {
+                self.fail("Offline: track not cached".into());
+                return;
             }
             if opened.is_none() {
                 self.start_load(&track.uri);
@@ -2272,9 +2289,13 @@ impl Engine {
 
     fn start_output(&mut self, output: Result<AudioOutput, String>, duration_ms: u64, format: u32, sample_rate: u32) {
         let player = match output {
-            Ok(p) => p,
+            Ok(p) => {
+                kurotify_audio::playback::output_diagnostic("engine output", "opened successfully");
+                p
+            }
             Err(e) => {
-                self.fail(format!("Audio output error: {e}"));
+                kurotify_audio::playback::output_diagnostic("engine output", "open failed; reporting error");
+                self.fail_with_pause(format!("Audio output error: {e}"), self.pending_paused);
                 return;
             }
         };
@@ -2356,6 +2377,7 @@ impl Engine {
         // The track that was paused before it started.
         let mut held: Option<Track> = None;
         while let Ok(cmd) = self.rx.try_recv() {
+            self.reset_output_losses_for(&cmd);
             self.before_command(&cmd);
             match cmd {
                 PlayerCommand::PlayContext {
@@ -2432,6 +2454,15 @@ impl Engine {
                 cmd @ PlayerCommand::Transfer { .. } => {
                     self.apply_meta_command(cmd);
                     interrupted = true;
+                }
+                PlayerCommand::SetOffline(None) if self.queue.offline.is_some() => {
+                    self.apply_meta_command(PlayerCommand::SetOffline(None));
+                    if !interrupted && self.state.audio_loading {
+                        self.release_load(None);
+                        self.loader.cancel_all();
+                        self.pending = self.state.now_playing.clone();
+                        interrupted = true;
+                    }
                 }
                 PlayerCommand::ReloadAudio => {
                     // Drop the old quality's download and start this track again.
@@ -2523,6 +2554,28 @@ impl Engine {
                 if self.queue.before_dj.is_some() => {}
             PlayerCommand::SetRepeat(_) | PlayerCommand::CycleRepeat
                 if self.queue.is_single_autoplay() => {}
+            PlayerCommand::SetOffline(index) => {
+                let back = self.queue.offline.is_some() && index.is_none();
+                self.queue.offline = index;
+                if back {
+                    self.loader.api.reconnect();
+                    self.loader.sp = kurotify_core::SpClient::new(self.loader.api.clone());
+                    // A failed stream has no output to resume. Reopen only that track,
+                    // never a stopped or paused one, and keep the queue and seek point.
+                    if self.player.is_none() && self.pending.is_none() && !self.stop_requested
+                        && !self.state.paused && self.state.error.is_some()
+                        && self.state.now_playing.as_ref().is_some_and(|t| t.uri.starts_with("spotify:track:"))
+                    {
+                        self.release_load(None);
+                        self.loader.cancel_all();
+                        self.defer_seek(Some(self.state.position_ms), false);
+                        self.pending = self.state.now_playing.clone();
+                        self.pending_auto = false;
+                    }
+                }
+                self.sync_queue_state();
+                self.publish();
+            }
             PlayerCommand::SetBlockedArtists(artists) => {
                 self.queue.set_blocked_artists(artists);
                 self.sync_queue_state();
@@ -2802,6 +2855,7 @@ impl Engine {
                         return;
                     }
                 };
+                self.reset_output_losses_for(&cmd);
                 self.before_command(&cmd);
                 if self.follow_blend() {
                     duration_ms = self
@@ -3146,17 +3200,29 @@ impl Engine {
 
     /// Continues on the device that is there now after the output was unplugged
     /// or reconfigured, while refusing to loop on a device that keeps vanishing.
+    fn reset_output_losses_for(&mut self, command: &PlayerCommand) {
+        if matches!(command, PlayerCommand::PlayContext { .. } | PlayerCommand::PlayTrack(_)
+            | PlayerCommand::Next | PlayerCommand::Previous | PlayerCommand::PlayUpcoming(_)
+            | PlayerCommand::SetOutput(_) | PlayerCommand::TogglePause | PlayerCommand::SetPaused(false)
+            | PlayerCommand::Stop) {
+            self.device_losses.clear();
+        }
+    }
+
     fn reopen_output(&mut self, position_ms: u64) {
         const WINDOW: Duration = Duration::from_secs(15);
         self.player = None;
         self.defer_seek(Some(position_ms), false);
-        self.device_losses.retain(|at| at.elapsed() < WINDOW);
-        self.device_losses.push(Instant::now());
         if !self.state.playing {
             // Paused: the next resume opens the output again.
+            kurotify_audio::playback::output_diagnostic("engine reopen", "deferred while paused");
             return;
         }
+        self.device_losses.retain(|at| at.elapsed() < WINDOW);
+        self.device_losses.push(Instant::now());
+        kurotify_audio::playback::output_diagnostic("engine reopen", &format!("losses in retry window={}", self.device_losses.len()));
         if self.device_losses.len() > 4 {
+            kurotify_audio::playback::output_diagnostic("engine reopen", "loss budget exhausted");
             self.fail("Audio output error: the output device keeps disconnecting".into());
             return;
         }
@@ -3166,6 +3232,7 @@ impl Engine {
         }
         self.pending = self.state.now_playing.clone();
         self.pending_auto = false;
+        kurotify_audio::playback::output_diagnostic("engine reopen", "retry scheduled");
     }
 
     fn run(mut self) {
@@ -3185,6 +3252,7 @@ impl Engine {
                     let Ok(cmd) = self.rx.recv() else { return };
                     cmd
                 };
+                self.reset_output_losses_for(&command);
                 self.before_command(&command);
                 match command {
                     PlayerCommand::TogglePause => {
@@ -4170,6 +4238,36 @@ mod blends {
     }
 
     #[test]
+    fn offline_audio_reconnect_retries_failed_track_but_not_pause() {
+        let (mut e, _) = engine();
+        let offline = || PlayerCommand::SetOffline(Some(Arc::new(Default::default())));
+        e.begin_track(track("a"));
+        e.state.position_ms = 5400;
+        e.apply_meta_command(offline());
+        e.fail("Playback error: offline".into());
+        e.apply_meta_command(PlayerCommand::SetOffline(None));
+        assert_eq!(e.pending.take().unwrap().uri, "spotify:track:a");
+        assert_eq!(e.pending_seek, Some(5400));
+        e.state.paused = true;
+        e.apply_meta_command(offline());
+        e.apply_meta_command(PlayerCommand::SetOffline(None));
+        assert!(e.pending.is_none());
+    }
+
+    #[test]
+    fn offline_audio_skips_missing_until_reconnected() {
+        let (mut e, _) = engine();
+        let mut local = track("local");
+        local.uri = "spotify:local:fixture".into();
+        e.queue.set_context("list".into(), "spotify:album:x".into(),
+            vec![track("a"),track("b"),local.clone(),track("c")],0);
+        e.apply_meta_command(PlayerCommand::SetOffline(Some(Arc::new(Default::default()))));
+        assert_eq!(e.queue.next_track(false).unwrap().uri, local.uri);
+        e.apply_meta_command(PlayerCommand::SetOffline(None));
+        assert_eq!(e.queue.next_track(false).unwrap().uri, "spotify:track:c");
+    }
+
+    #[test]
     fn published_transport_changes_wake_without_a_playback_timer() {
         use std::sync::atomic::{AtomicUsize, Ordering};
         let (mut engine, _) = engine();
@@ -4357,12 +4455,28 @@ mod blends {
         }
         assert!(engine.state.error.is_some() && !engine.state.playing);
 
+        // A new manual attempt gets a fresh budget; a volume change does not.
+        engine.reset_output_losses_for(&PlayerCommand::SetVolume(0.5));
+        assert_eq!(engine.device_losses.len(), 5);
+        engine.reset_output_losses_for(&PlayerCommand::TogglePause);
+        assert!(engine.device_losses.is_empty());
+        engine.state.playing = true;
+        engine.reopen_output(42_000);
+        assert!(engine.pending.take().is_some());
+
         // A paused track stays paused.
         engine.device_losses.clear();
         engine.pending = None;
         engine.state.playing = false;
         engine.reopen_output(1_000);
         assert!(engine.pending.is_none());
+        assert!(engine.device_losses.is_empty());
+        engine.pending_paused = true;
+        let serial = engine.state.error_serial;
+        engine.start_output(Err("device unavailable".into()), 1_000, 100, 44_100);
+        assert!(engine.state.paused && !engine.state.playing);
+        assert_eq!(engine.state.error_serial, serial.wrapping_add(1));
+        assert!(engine.state.error.as_deref().is_some_and(|e| e.contains("device unavailable")));
     }
 
     #[test]

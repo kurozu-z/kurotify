@@ -203,7 +203,19 @@ impl Jobs {
             j.send(Event::ArtistYear(uri, year));
         });
     }
-    pub fn load(&self, r: Route, id: u64) {
+    // Remember the track list independently of which songs finished downloading.
+    // Keep accounts separate, including when they share a Windows profile.
+    fn list_cache(&self, r: &Route) -> Option<std::path::PathBuf> {
+        use std::hash::{Hash, Hasher};
+        if self.user.is_empty() || !matches!(r, Route::Item(_, 0)) { return None; }
+        let uri = r.uri();
+        if uri != LIKED && !uri.starts_with("spotify:album:") && !uri.starts_with("spotify:playlist:") { return None; }
+        let mut key = std::collections::hash_map::DefaultHasher::new();
+        (&self.user, uri).hash(&mut key);
+        Some(AudioCache::default_dir().dir().with_file_name("tracklists").join(format!("{:016x}.json", key.finish())))
+    }
+
+    pub fn load(&self, r: Route, id: u64, offline: bool) {
         let j = self.clone();
         if r == Route::Profile {
             let profile = self.clone();
@@ -214,6 +226,19 @@ impl Jobs {
             });
         }
         tokio::spawn(async move {
+            if offline {
+                if let Some(path) = j.list_cache(&r) {
+                    if let Ok(Some(list)) = tokio::task::spawn_blocking(move || {
+                        serde_json::from_slice::<OfflinePlaylist>(&std::fs::read(path).ok()?).ok()
+                    }).await {
+                        let page = match list.kind {
+                            OfflineKind::Playlist => Page::List(list.to_page()),
+                            OfflineKind::Album => Page::Album(list.to_album()),
+                        };
+                        return j.send(Event::Page(r, id, Ok(Arc::new(page))));
+                    }
+                }
+            }
             let data = tokio::time::timeout(Duration::from_secs(40), j.fetch(&r))
                 .await
                 .map_err(|_| tr("Request timed out. Try again."))
@@ -249,7 +274,23 @@ impl Jobs {
             });
         }
         match self.fetch_online(r).await {
-            Ok(page) => Ok(page),
+            Ok(page) => {
+                if let Some(path) = self.list_cache(r) {
+                    let snapshot = match &page {
+                        Page::List(p) => Some(OfflinePlaylist::from(p)),
+                        Page::Album(a) => Some(OfflinePlaylist::from_album(a)),
+                        _ => None,
+                    };
+                    if let Some(list) = snapshot {
+                        tokio::task::spawn_blocking(move || {
+                            if let Ok(bytes) = serde_json::to_vec(&list) {
+                                let _ = user_data::write_settings(&path, &bytes);
+                            }
+                        });
+                    }
+                }
+                Ok(page)
+            },
             Err(e) => {
                 let offline = OfflineManifest::load_default();
                 match r {
@@ -800,6 +841,10 @@ impl Jobs {
         let j = self.clone();
         tokio::spawn(async move {
             let pf = Pathfinder::new(j.api.clone());
+            #[cfg(feature = "lab")]
+            if lab::fixture::active() {
+                return j.send(Event::Canvas(u, token, Ok(None)));
+            }
             let result = canvas::load_canvas(&pf, &u).await.map_err(|_| ());
             j.send(Event::Canvas(u, token, result));
         })
@@ -812,6 +857,10 @@ impl Jobs {
     ) -> tokio::task::JoinHandle<()> {
         let j = self.clone();
         tokio::spawn(async move {
+            #[cfg(feature = "lab")]
+            if lab::fixture::active() {
+                return j.send(Event::Movie(u, token, lab::fixture::canvas_frames()));
+            }
             let frames = async {
                 let bytes = canvas::download_canvas(&j.api, &info).await.ok()?;
                 if bytes.len() > 24 * 1024 * 1024 {

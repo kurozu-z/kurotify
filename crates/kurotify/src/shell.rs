@@ -289,7 +289,10 @@ impl Desk {
         self.lab_keys(ctx);
         let show_news = self.begin(ctx);
         self.apply_look(ctx);
-        if css::spotify() {
+        if self.extra.skin == Some(Skin::Mono) {
+            self.mono_background(ctx);
+            self.layout(ctx);
+        } else if css::spotify() {
             let all = ctx.screen;
             ctx.background().fill(all, 0., css::active().bg_top.unwrap_or(Color::BLACK));
             if !self.draw_custom_wall(ctx) { self.theme_picture(ctx); }
@@ -304,13 +307,17 @@ impl Desk {
             self.layout(ctx)
         }
         self.overlays(ctx, show_news);
+        self.offline_indicator(ctx);
+        if self.extra.skin == Some(Skin::Mono) { ctx.set_negative(false); }
         #[cfg(feature = "lab")]
         self.tuner(ctx);
     }
     fn layout(&mut self, ctx: &mut Context) {
         self.drop_pane(ctx);
         let (t, s) = (self.look, ctx.screen);
-        let gap = t.gap;
+        let mono = self.extra.skin == Some(Skin::Mono);
+        let hidden = mono && !self.v.mono_shelf;
+        let gap = if mono { 0. } else { t.gap };
         self.v.library_typing = false;
         let top = if self.v.fullscreen { gap } else { chrome::top_inset(42.) };
         let side_open = self.v.pane != Pane::None;
@@ -337,7 +344,7 @@ impl Desk {
             ctx,
             most,
             side_open.then_some(inspector_w + gap).or_else(|| editing.then_some(t.side + gap)),
-            covered,
+            covered || hidden,
         );
         let lang_ease = if self.v.lang_at > 0. && !self.extra.reduce {
             let v = ((ctx.time - self.v.lang_at) / 0.34).clamp(0., 1.) as f32;
@@ -357,7 +364,7 @@ impl Desk {
         let bar = rect(gap, s.bottom() - gap - bar_h, s.width() - 2. * gap, bar_h);
         // The big player has controls of its own, and leaves that room to the panels.
         let h = lerp(bar.top(), s.bottom(), expand) - gap - top;
-        let w = lerp(self.library_width(room), RAIL, fold);
+        let w = if hidden { 0. } else { lerp(self.library_width(room), RAIL, fold) };
         let shelf = rect(gap - (w + gap) * away, top, w, h);
         let inspector = rect(s.right() - (inspector_w + gap) * pane, top, inspector_w, h);
         let mix = self.mix_place(s, shelf.right(), (top, top + h), mix_t, mix_full);
@@ -365,9 +372,9 @@ impl Desk {
         let free = if editing { mix.docked.left().min(inspector.left()) } else { inspector.left() };
         let right = if free - shelf.right() - 2. * gap < 310. { inspector.left() } else { free };
         let area = Rect { min: vec2(shelf.right() + gap, s.top()), max: vec2(right - gap, s.bottom()) };
-        let page = area.shrink2(vec2(GUTTER, 0.));
+        let page = area.shrink2(vec2(if mono { (area.width() * 0.045).clamp(16., 80.) } else { GUTTER }, 0.));
 
-        if away < 0.999 && !alone {
+        if !hidden && away < 0.999 && !alone {
             Panel::new("library", shelf).padding(0.).corner(t.radius).presence(1. - mix_full).show(ctx, |ui| {
                 ui.clip = ui.clip.intersect(shelf);
                 let opacity = ui.opacity;
@@ -377,7 +384,7 @@ impl Desk {
             });
             self.library_drop_target(ctx, shelf, t.radius);
         }
-        self.library_edge(ctx, shelf, edge.filter(|_| mix_full < 0.001), room);
+        if !hidden { self.library_edge(ctx, shelf, edge.filter(|_| mix_full < 0.001), room); } else { self.v.library_edge = Rect::default(); }
         let bare = (1. - expand * 2.).max(0.);
         let chrome = bare * (1. - mix_full);
         self.v.floating = Default::default();
@@ -389,7 +396,8 @@ impl Desk {
         }
         if chrome > 0.001 {
             let right = page.right().min(if editing { free - gap - GUTTER } else { page.right() });
-            self.toolbar(ctx, rect(page.left(), top, right - page.left(), TOOLBAR), chrome, lang_alpha)
+            let nav = rect(page.left(), top, right - page.left(), TOOLBAR);
+            if mono { self.mono_nav(ctx, nav, chrome); } else { self.toolbar(ctx, nav, chrome, lang_alpha) }
         }
         if !alone {
             // The page ends below that line and dissolves there, so nothing runs into the search.
@@ -399,7 +407,12 @@ impl Desk {
         }
         self.v.page_targets = self.v.right_targets.len();
         self.dj.anchor = dj::NOWHERE;
-        if expand < 0.999 {
+        if mono && expand < 0.999 {
+            region(ctx, "mono-player", bar, |ui| {
+                ui.opacity = (1. - expand) * lang_alpha;
+                self.mono_player(ui, bar, small);
+            });
+        } else if expand < 0.999 {
             // Denser than other glass: bright covers scroll right below the times.
             let dense = Material { dark_range: (0.05, 0.2), ..ctx.theme.thick };
             Panel::new("player", bar).padding(0.).corner(t.radius).material(dense).presence(1. - expand).show(ctx, |ui| {

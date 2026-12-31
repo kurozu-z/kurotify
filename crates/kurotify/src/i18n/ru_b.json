@@ -1165,5 +1165,12 @@
   "Open in private browser": "Открыть в приватном браузере",
   "Opened a separate Edge InPrivate window. Complete the transfer there and close all its private windows when finished. No session was carried over.": "Открыто отдельное окно Edge InPrivate. Заверши перенос там и закрой все его приватные окна, когда закончишь. Сессия из приложения не передавалась.",
   "Separate Edge InPrivate session; finish there and close all its private windows to discard cookies.": "Отдельный Edge InPrivate: заверши перенос в нём и закрой все его приватные окна, чтобы удалить cookies.",
-  "Google sign-in requires a standard browser. Microsoft Edge was not found.": "Для входа через Google нужен обычный браузер. Microsoft Edge не найден."
+  "Google sign-in requires a standard browser. Microsoft Edge was not found.": "Для входа через Google нужен обычный браузер. Microsoft Edge не найден.",
+  "Audio cache limit": "Лимит аудиокэша",
+  "You are offline": "Вы офлайн",
+  "Back online": "Вы снова в сети",
+  "Not cached for offline playback": "Трек не сохранён в кэше",
+  "Mono background": "Фон Mono",
+  "Warm paper": "Тёплая бумага",
+  "Large type, record sleeves and top navigation.": "Крупный шрифт, обложки пластинок и навигация сверху."
 }
