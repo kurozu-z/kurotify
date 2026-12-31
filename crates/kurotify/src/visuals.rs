@@ -6,12 +6,39 @@ use std::path::Path;
 
 const MAX_FILE: u64 = 32 << 20;
 const DIM: u8 = 55;
+
+/// Display geometry for a custom image in Cinema Lyrics only, never an album cover or Canvas.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CoverShape {
+    #[default]
+    Square,
+    FourFive,
+    NineSixteen,
+}
+impl CoverShape {
+    const ALL: [Self; 3] = [Self::Square, Self::FourFive, Self::NineSixteen];
+    fn aspect(self) -> f32 {
+        match self {
+            Self::Square => 1.,
+            Self::FourFive => 4. / 5.,
+            Self::NineSixteen => 9. / 16.,
+        }
+    }
+    fn is_square(&self) -> bool {
+        *self == Self::Square
+    }
+}
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Style {
     wall: Option<String>,
     cover: Option<String>,
     songs: HashMap<String, String>,
+    #[serde(skip_serializing_if = "CoverShape::is_square")]
+    cover_shape: CoverShape,
+    #[serde(skip_serializing_if = "HashMap::is_empty")]
+    song_shapes: HashMap<String, CoverShape>,
     dim: Option<u8>,
     paused: bool,
 }
@@ -36,13 +63,50 @@ impl Style {
             .map(String::as_str)
             .or(self.cover.as_deref())
     }
+    fn shape(&self, target: &Target) -> CoverShape {
+        match target {
+            Target::Wall => CoverShape::Square,
+            Target::Cover => self.cover_shape,
+            Target::Song(uri) => self.song_shapes.get(uri).copied().unwrap_or_default(),
+        }
+    }
+    fn playing_shape(&self, uri: &str) -> CoverShape {
+        if self.songs.contains_key(uri) {
+            self.song_shapes.get(uri).copied().unwrap_or_default()
+        } else {
+            self.cover_shape
+        }
+    }
+    fn set_shape(&mut self, target: &Target, shape: CoverShape) {
+        if self.get(target).is_none() {
+            return;
+        }
+        match target {
+            Target::Wall => {}
+            Target::Cover => self.cover_shape = shape,
+            Target::Song(uri) if shape.is_square() => {
+                self.song_shapes.remove(uri);
+            }
+            Target::Song(uri) => {
+                self.song_shapes.insert(uri.clone(), shape);
+            }
+        }
+    }
     fn set(&mut self, target: Target, value: Option<String>) -> Option<String> {
         match target {
             Target::Wall => std::mem::replace(&mut self.wall, value),
-            Target::Cover => std::mem::replace(&mut self.cover, value),
+            Target::Cover => {
+                if value.is_none() {
+                    self.cover_shape = CoverShape::default();
+                }
+                std::mem::replace(&mut self.cover, value)
+            }
             Target::Song(uri) => match value {
                 Some(v) => self.songs.insert(uri, v),
-                None => self.songs.remove(&uri),
+                None => {
+                    self.song_shapes.remove(&uri);
+                    self.songs.remove(&uri)
+                }
             },
         }
     }
@@ -295,8 +359,24 @@ impl Desk {
         p.fill(a, 0., Color::black(self.studio.dim));
         true
     }
+    /// Resolve only the custom image that belongs to the currently selected theme
+    /// and track and is ready to paint, not a pending or previously loaded slot.
+    fn current_custom_cover(&self) -> Option<(ImageId, f32, CoverShape)> {
+        let t = self.audio.now_playing.as_ref().filter(|t| t.narration.is_none())?;
+        let style = self.extra.theme_media.get(&self.media_key())?;
+        let selected = style.playing(&t.uri)?;
+        let slot = &self.studio.cover;
+        if slot.id.as_deref() != Some(selected) {
+            return None;
+        }
+        let (id, aspect) = slot.image?;
+        Some((id, aspect, style.playing_shape(&t.uri)))
+    }
+    pub(crate) fn custom_cover_aspect_in_lyrics(&self) -> Option<f32> {
+        self.current_custom_cover().map(|(_, _, shape)| shape.aspect())
+    }
     pub fn draw_custom_cover(&self, ui: &mut Ui, a: Rect) -> bool {
-        let Some((id, aspect)) = self.studio.cover.image else {
+        let Some((id, aspect, _)) = self.current_custom_cover() else {
             return false;
         };
         ui.painter().image(
@@ -373,6 +453,7 @@ impl Desk {
         let has = selected.is_some();
         let dim = style.and_then(|s| s.dim);
         let paused = style.is_some_and(|s| s.paused);
+        let shape = style.map_or(CoverShape::Square, |s| s.shape(&target));
         let caption = match &target {
             Target::Wall => tr("Window background").to_owned(),
             Target::Cover => tr("Default player cover").to_owned(),
@@ -428,7 +509,7 @@ impl Desk {
         {
             self.choose_visual(ui.ctx, None)
         }
-        if has
+        let clear = has
             && icon(
                 ui,
                 "visual-clear",
@@ -436,9 +517,22 @@ impl Desk {
                 Icon::Undo,
                 tr("Reset picture"),
                 false,
-            )
-        {
-            self.set_visual(key.clone(), target, None);
+            );
+        if clear {
+            self.set_visual(key.clone(), target.clone(), None);
+        }
+        if !wall && has && !clear {
+            let label = tr("Cover shape in lyrics");
+            let width = (ui.available_width() * 0.48).min(220.);
+            let b = library::setting_row(ui, label, width);
+            let labels = ["1:1", "4:5", "9:16"];
+            let mut at = CoverShape::ALL.iter().position(|&s| s == shape).unwrap_or(0);
+            if ui.in_rect("visual-cover-shape", b, |ui| {
+                ui.add(Segmented::new(&mut at, &labels).width(b.width()))
+            }).changed() {
+                self.extra.theme_media.entry(key.clone()).or_default().set_shape(&target, CoverShape::ALL[at]);
+                self.save();
+            }
         }
         let hint = if self.studio.tab == 1 {
             tr("Individual track covers take priority.")
@@ -497,6 +591,37 @@ mod tests {
         assert!(path("../session.json").is_none());
         assert!(decode(b"invalid", true, |_| true).is_none());
     }
+    #[test]
+    fn cover_shapes_are_per_theme_target_sparse_and_backward_compatible() {
+        let mut style: Style = serde_json::from_str(r#"{"cover":"general","songs":{"a":"original"}}"#).unwrap();
+        let song = Target::Song("a".into());
+        assert_eq!(style.playing_shape("a"), CoverShape::Square);
+        assert_eq!(style.playing_shape("b"), CoverShape::Square);
+        style.set_shape(&Target::Cover, CoverShape::FourFive);
+        style.set_shape(&song, CoverShape::NineSixteen);
+        style.set_shape(&Target::Song("absent".into()), CoverShape::FourFive);
+        assert!(!style.song_shapes.contains_key("absent"));
+        let mut style: Style = serde_json::from_str(&serde_json::to_string(&style).unwrap()).unwrap();
+        assert_eq!(style.playing_shape("a"), CoverShape::NineSixteen);
+        assert_eq!(style.playing_shape("b"), CoverShape::FourFive);
+        style.set(song.clone(), Some("replacement".into()));
+        assert_eq!(style.playing_shape("a"), CoverShape::NineSixteen);
+        style.set(song.clone(), None);
+        assert!(!style.song_shapes.contains_key("a"));
+        assert_eq!(style.playing("a"), Some("general"));
+        assert_eq!(style.playing_shape("a"), CoverShape::FourFive);
+        style.set(song.clone(), Some("new picture".into()));
+        assert_eq!(style.playing_shape("a"), CoverShape::Square);
+        style.set_shape(&song, CoverShape::FourFive);
+        style.set_shape(&song, CoverShape::Square);
+        assert!(style.song_shapes.is_empty());
+        style.set(Target::Cover, None);
+        assert_eq!(style.playing("b"), None);
+        assert_eq!(style.cover_shape, CoverShape::Square);
+        let json = serde_json::to_value(&style).unwrap();
+        assert!(json.get("cover_shape").is_none() && json.get("song_shapes").is_none());
+    }
+
     #[test]
     fn gif_frames_advance_loop_and_stop() {
         let mut data = Vec::new();

@@ -9957,6 +9957,250 @@ async fn mono_screens() {
     w.save("mono-themes");
 }
 
+/// A silent, synthetic portrait with an off-centre horizon and a moon near its top.
+fn cinema_test_frame() -> Arc<Vec<u8>> {
+    let (w, h) = (worker::VW as usize, worker::VH as usize);
+    let mut nv12 = vec![128; w * h * 3 / 2];
+    for y in 0..h {
+        let ny = y as f32 / h as f32;
+        for x in 0..w {
+            let nx = x as f32 / w as f32;
+            let moon = ((nx - 0.5) * w as f32).hypot((ny - 0.12) * h as f32) < w as f32 * 0.09;
+            let star = ((nx - 0.12) * w as f32).hypot((ny - 0.30) * h as f32) < w as f32 * 0.021;
+            let (luma, u, v) = if ny > 0.82 + 0.12 * (nx * 4.).sin() {
+                (29, 147, 132)
+            } else if ny > 0.64 + 0.1 * (nx * 5. + 0.8).cos() {
+                (63, 152, 143)
+            } else if moon || star {
+                (228, 122, 132)
+            } else {
+                ((94. + 104. * ny) as u8, (163. - 48. * ny) as u8, (150. + 22. * ny) as u8)
+            };
+            nv12[y * w + x] = luma;
+            if y % 2 == 0 && x % 2 == 0 {
+                let uv = w * h + y / 2 * w + x;
+                nv12[uv] = u;
+                nv12[uv + 1] = v;
+            }
+        }
+    }
+    Arc::new(nv12)
+}
+
+/// Open the actual Lyrics page from the transport and verify the chosen 4:5 center crop.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn cinema_canvas_crop_fill() {
+    let mut w = Walk::playing((1312, 727)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.kuro_lyrics_cinema = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().extra.canvas = false;
+    w.desk().extra.kuro_release_date = true;
+    w.desk().v.kuro_release_dates.insert("spotify:album:water".into(), Some(("2026-12-01".into(), Some("day".into()))));
+    w.go(Route::home()).await;
+    w.click("Spicy Lyrics");
+    w.at(Vec2::ZERO);
+    w.wait().await;
+    assert!(w.desk_ref().route == Route::SpicyLyrics);
+    let image_rect = |w: &Walk, key| {
+        w.host.ctx.access_nodes().iter().find(|n| n.role == Role::Image && n.label == tr(key))
+            .expect("Cinema artwork is in the rendered lyrics page").rect
+    };
+    let cover = image_rect(&w, "Artwork");
+    assert!((cover.width() - cover.height()).abs() < 1.);
+    w.save("lyrics-square-cover");
+    w.desk().extra.canvas = true;
+    let now = w.host.ctx.time;
+    w.desk().movie.video_loaded(now, vec![cinema_test_frame()]);
+    w.frames(5);
+    assert!(w.desk_ref().has_active_canvas());
+    let video = image_rect(&w, "Canvas video");
+    assert!((video.width() / video.height() - 0.8).abs() < 0.002, "4:5 card");
+    assert!((video.height() - 359.).abs() < 1., "match the approved comparison screenshot");
+    assert!((video.center().x - cover.center().x).abs() < 1., "caption/column should not shift");
+    let pixels = w.host.pixels();
+    let rgb_at = |u: f32, v: f32| {
+        let scale = w.size.0 as f32 / w.host.ctx.screen.width();
+        let x = ((video.left() + u * video.width()) * scale) as usize;
+        let y = ((video.top() + v * video.height()) * scale) as usize;
+        let i = (y * w.size.0 as usize + x) * 4;
+        &pixels[i..i + 3]
+    };
+    // 4:5 cover fill displays the central 70.3125% of a 9:16 video's height.
+    // A bright detail must be at its expected uniformly scaled location, not at
+    // the location it would have if the full portrait were stretched to fit.
+    let visible = (9. / 16.) / 0.8;
+    let star_v = 0.5 + (0.30 - 0.5) / visible;
+    assert!(rgb_at(0.12, star_v).iter().all(|&c| c > 198), "cropped side detail missing: {:?}", rgb_at(0.12, star_v));
+    assert!(rgb_at(0.12, 0.30)[1] < 170, "the image appears stretched rather than cropped");
+    assert!(rgb_at(0.5, 0.05)[1] < 170, "the moon outside the crop should not appear inside");
+    // The edges of the portrait are direct source pixels, not darkened padding
+    // or soft extensions. At this row the edge and middle share the same sky.
+    assert!(rgb_at(0.04, 0.4).iter().zip(rgb_at(0.5, 0.4)).all(|(a,b)| a.abs_diff(*b) < 4),
+        "unexpected side treatment");
+    w.save("lyrics-cropped-canvas");
+
+    w.desk().extra.canvas = false;
+    w.frames(3);
+    assert_eq!(image_rect(&w, "Artwork"), cover, "disabled Canvas restores the square");
+}
+
+/// Exercise both custom-image targets via the theme editor, including an animated GIF,
+/// Canvas precedence, theme isolation, and resetting back to the original artwork.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn cinema_custom_cover_theme_shapes() {
+    let mut w = Walk::playing((1312, 727)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.kuro_lyrics_cinema = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().extra.canvas = false;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    let dir = w.out.clone();
+    let png = dir.join("fixture-custom-cover.png");
+    let gif = dir.join("fixture-custom-cover.gif");
+    let portrait = |base: [u8; 4]| image::RgbaImage::from_fn(54, 96, |_x, y| {
+        image::Rgba(if y < 16 { [26, 220, 82, 255] } else if y > 80 { [242, 87, 49, 255] } else { base })
+    });
+    portrait([74, 104, 190, 255]).save(&png).unwrap();
+    {
+        let mut encoder = image::codecs::gif::GifEncoder::new(std::fs::File::create(&gif).unwrap());
+        for base in [[105, 55, 145, 255], [152, 73, 112, 255]] {
+            encoder.encode_frame(image::Frame::from_parts(portrait(base), 0, 0, image::Delay::from_numer_denom_ms(150, 1))).unwrap();
+        }
+    }
+    let aspect = |w: &Walk, key| {
+        let art = w.host.ctx.access_nodes().iter().find(|n| n.role == Role::Image && n.label == tr(key))
+            .expect("visible Cinema art").rect;
+        art.width() / art.height()
+    };
+    let close = |actual: f32, expected: f32| assert!((actual - expected).abs() < 0.002, "aspect {actual}, expected {expected}");
+    w.adjust().await;
+    w.click(tr("All tracks"));
+    w.wait().await;
+    assert!(w.find("4:5").is_none(), "no format row without a custom picture");
+    w.app.0.choose_visual(&mut w.host.ctx, Some(png.clone()));
+    w.wait().await;
+    w.wait().await;
+    assert!(w.desk().studio.loaded_for_test(1));
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), Some(1.));
+    w.click("4:5");
+    w.wait().await;
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), Some(0.8));
+    w.save("custom-cover-format-menu");
+    w.go(Route::SpicyLyrics).await;
+    close(aspect(&w, "Artwork"), 0.8);
+    w.save("custom-cover-4x5");
+    w.adjust().await;
+    w.click(tr("This track"));
+    w.wait().await;
+    assert!(w.find("9:16").is_none(), "global shapes do not activate an empty individual override");
+    w.app.0.choose_visual(&mut w.host.ctx, Some(gif));
+    w.wait().await;
+    w.wait().await;
+    assert!(w.desk().studio.loaded_for_test(2));
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), Some(1.), "fresh song override starts square");
+    w.click("9:16");
+    w.wait().await;
+    w.go(Route::SpicyLyrics).await;
+    close(aspect(&w, "Artwork"), 9. / 16.);
+    w.save("custom-cover-9x16-gif");
+    w.desk().extra.canvas = true;
+    let now = w.host.ctx.time;
+    w.desk().movie.video_loaded(now, vec![cinema_test_frame()]);
+    w.frames(5);
+    close(aspect(&w, "Canvas video"), 0.8);
+    w.desk().extra.canvas = false;
+    w.frames(3);
+    close(aspect(&w, "Artwork"), 9. / 16.);
+    // Theme-local formatting must not affect any ordinary cover in another theme.
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Mono);
+    w.wait().await;
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), None);
+    close(aspect(&w, "Artwork"), 1.);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.wait().await;
+    w.wait().await;
+    close(aspect(&w, "Artwork"), 9. / 16.);
+    w.adjust().await;
+    w.click(tr("This track"));
+    w.wait().await;
+    // Replacing an existing image retains the selected format.
+    w.app.0.choose_visual(&mut w.host.ctx, Some(png));
+    w.wait().await;
+    w.wait().await;
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), Some(9. / 16.));
+    w.click(tr("Reset picture"));
+    w.wait().await;
+    w.wait().await;
+    assert!(w.find("9:16").is_none());
+    w.go(Route::SpicyLyrics).await;
+    close(aspect(&w, "Artwork"), 0.8);
+    w.adjust().await;
+    w.click(tr("All tracks"));
+    w.wait().await;
+    w.click(tr("Reset picture"));
+    w.wait().await;
+    assert!(w.find("4:5").is_none());
+    w.go(Route::SpicyLyrics).await;
+    assert_eq!(w.desk_ref().custom_cover_aspect_in_lyrics(), None);
+    close(aspect(&w, "Artwork"), 1.);
+    w.save("custom-cover-reset-square");
+    i18n::set(i18n::Language::English);
+}
+
+/// A wide but short viewport still fits portrait video above two title lines, artist and date.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn cinema_canvas_short() {
+    let mut w = Walk::new((1312, 500)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.kuro_lyrics_cinema = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().extra.kuro_release_date = true;
+    w.desk().v.kuro_release_dates.insert("spotify:album:ferry".into(), Some(("2025-01-31".into(), Some("day".into()))));
+    w.play("ferry", 7, 74_000, true).await;
+    w.go(Route::SpicyLyrics).await;
+    w.desk().extra.canvas = true;
+    let now = w.host.ctx.time;
+    w.desk().movie.video_loaded(now, vec![cinema_test_frame()]);
+    w.frames(5);
+    let art = w.host.ctx.access_nodes().iter()
+        .find(|n| n.role == Role::Image && n.label == tr("Canvas video")).expect("short split artwork").rect;
+    let controls = w.desk_ref().v.floating[0];
+    assert!((art.width() / art.height() - 0.8).abs() < 0.002);
+    assert!(controls.top() - art.bottom() >= 98., "caption overlaps transport: {art:?} {controls:?}");
+    w.save("lyrics-short-window");
+}
+
+/// With less than 700 points of content width, Cinema leaves the whole column to lyrics.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn cinema_canvas_compact() {
+    let mut w = Walk::playing((640, 520)).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Glass);
+    w.desk().v.pane = Pane::None;
+    w.desk().extra.kuro_lyrics_cinema = true;
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().extra.canvas = true;
+    w.go(Route::SpicyLyrics).await;
+    let now = w.host.ctx.time;
+    w.desk().movie.video_loaded(now, vec![cinema_test_frame()]);
+    w.frames(100);
+    assert!(w.host.ctx.access_nodes().iter().all(|n| n.role != Role::Image || n.label != tr("Canvas video")));
+    assert!(w.desk_ref().movie.frames.is_empty(), "hidden Cinema must release its video");
+    w.save("lyrics-compact");
+}
+
 /// The same video feeds two widgets. Closing Details must leave the stage playing.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs KUROTIFY_FIXTURE and a GPU"]

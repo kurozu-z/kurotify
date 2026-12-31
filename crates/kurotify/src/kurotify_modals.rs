@@ -55,6 +55,14 @@ const ENHANCER_PRESETS: &[(&str, usize)] = &[
     ("Spoken", 18),
 ];
 
+/// Cinema artwork uses cover fill without distortion; caption and lyrics stay in their columns.
+fn cinema_art(column: Rect, caption_w: f32, caption_h: f32, aspect: f32) -> Rect {
+    let margin = if aspect < 1. { 8. } else { 16. };
+    let h = (caption_w / aspect).min((column.height() - caption_h - margin).max(0.));
+    let w = h * aspect;
+    rect(column.center().x - w * 0.5, column.center().y - (h + caption_h) * 0.5, w, h)
+}
+
 impl Desk {
     pub fn open_kuro_modal(&mut self, ctx: &mut Context, kind: KuroModal) {
         self.v.kuro_modal = Some(KuroModalState {
@@ -2039,25 +2047,33 @@ impl Desk {
             max: vec2(bg_rect.right() - 14., (a.bottom() - insets.1 - 6.).max(top_y + 100.)),
         };
 
-        if self.extra.kuro_lyrics_cinema && content_rect.width() >= 700. {
+        if self.extra.kuro_lyrics_cinema && content_rect.width() >= 700. && content_rect.height() >= 192. {
             let col_w = (content_rect.width() * 0.34).clamp(240., 360.);
             let left_col = rect(content_rect.left() + 12., content_rect.top(), col_w, content_rect.height());
-            let art_side = (col_w - 16.).min(content_rect.height() - 110.).max(140.);
-            let block_h = art_side + 74.;
-            let start_y = left_col.top() + ((left_col.height() - block_h) * 0.5).max(8.);
-            let art_rect = rect(left_col.center().x - art_side * 0.5, start_y, art_side, art_side);
-            self.now_art(ui, art_rect);
+            let caption_w = col_w - 16.;
             let title_str = if song.title.is_empty() { tr("Untitled") } else { &song.title };
-            let tl = clamp(ui, title_str, 20., Weight::Bold, art_side, 2);
+            let tl = clamp(ui, title_str, 20., Weight::Bold, caption_w, 2);
+            let date = self.kuro_release_date_for(&song);
+            let caption_h = 14. + tl.size.y + 4. + 20. + if date.is_some() { 20. } else { 0. };
+            // Keep Canvas precedence and its approved 4:5 framing. A theme's shape
+            // applies only to a custom picture that will actually be drawn.
+            let canvas = self.has_active_canvas();
+            let aspect = if canvas { 4. / 5. } else { self.custom_cover_aspect_in_lyrics().unwrap_or(1.) };
+            let art_rect = cinema_art(left_col, caption_w, caption_h, aspect);
+            self.now_art(ui, art_rect);
+            if let Some(node) = ui.access(ui.make_id("cinema-art"), rust_glass::accessibility::Role::Image, art_rect) {
+                node.label(if canvas { tr("Canvas video") } else { tr("Artwork") });
+            }
             ui.painter().text(
-                vec2(art_rect.center().x - tl.size.x * 0.5, art_rect.bottom() + 14.),
+                vec2(left_col.center().x - tl.size.x * 0.5, art_rect.bottom() + 14.),
                 &tl,
                 WHITE,
             );
+            let caption_x = left_col.center().x - caption_w * 0.5;
             let art_y = art_rect.bottom() + 14. + tl.size.y + 4.;
-            center(ui, rect(art_rect.left(), art_y, art_side, 20.), &song.artist_names, 14., Weight::Medium, Color::white(0.76));
-            if let Some(date) = self.kuro_release_date_for(&song) {
-                center(ui, rect(art_rect.left(), art_y + 22., art_side, 18.), &date, 12.5, Weight::Regular, Color::white(0.56));
+            center(ui, rect(caption_x, art_y, caption_w, 20.), &song.artist_names, 14., Weight::Medium, Color::white(0.76));
+            if let Some(date) = date {
+                center(ui, rect(caption_x, art_y + 22., caption_w, 18.), &date, 12.5, Weight::Regular, Color::white(0.56));
             }
             let right_rect = Rect {
                 min: vec2(left_col.right() + 20., content_rect.top()),

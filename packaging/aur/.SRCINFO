@@ -28,5 +28,5 @@ pkgbase = kurotify
 	source = io.github.kurozu.Kurotify.metainfo.xml
 	sha256sums = be8eadb2cf87aecf7c590eeabde5114e77e932bef3607e8d340ec4b405572501
 	sha256sums = 5f44e89d92ff1b7f0e0fa33bf05aa61ab36c05d5e9ffd43e3cc86eaaf97efb25
-	sha256sums = 6e8f6bcc379f59a873e9014aacd0515b9384d5ce43db0255abdb20b3c50e166e
+	sha256sums = 7dbca9f0fb09549e04d55b183f51673249f17533aca5ce161f43f086c25549d1
 pkgname = kurotify
