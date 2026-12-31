@@ -34,6 +34,8 @@ const WAVES: u32 = 8u;
 const LEANING: u32 = 9u;
 // An image with progressive blur, top scrim, and tint fade sampled from its mipmap pyramid in one pass.
 const SOFT_IMAGE: u32 = 10u;
+// The analytic auroral field: independently evolving emissive sheets.
+const AURORA_FIELD: u32 = 11u;
 
 fn bicubic_image(uv: vec2f, lod: u32) -> vec4f {
     let dim = vec2f(textureDimensions(image, i32(lod)));
@@ -86,6 +88,113 @@ fn waves(uv: vec2f, dark: f32, m: vec4f, pixel: vec2f) -> vec3f {
     // Screen-space dither keeps long gradients smooth without temporal noise.
     let noise = fract(52.982 * fract(dot(pixel, vec2f(0.06711056, 0.00583715)))) - 0.5;
     return (col + noise) / 255.;
+}
+
+// Closed-cycle, spatially coherent noise: no moving texture and no hard cut
+// at the phase wrap. The two spatial fields evolve into one another locally.
+fn aurora_hash(x: f32) -> f32 {
+    var z = fract(x * 0.1031 + 0.1729);
+    z *= z + 33.33;
+    z *= z + z;
+    return fract(z);
+}
+fn aurora_noise(x: f32) -> f32 {
+    let i = floor(x);
+    let f = fract(x);
+    return mix(aurora_hash(i), aurora_hash(i + 1.0), f*f*(3.0 - 2.0*f));
+}
+fn aurora_morph(x: f32, seed: f32, phase: f32) -> f32 {
+    let m = 0.5 + 0.5 * sin(phase + x*0.39 + seed*0.32);
+    return 2.0 * mix(aurora_noise(x + seed), aurora_noise(x + seed + 114.7), m) - 1.0;
+}
+fn aurora_gauss(x: f32) -> f32 {
+    return exp(-x*x);
+}
+fn aurora_base(u: f32, phase: f32, seed: f32, base: f32, amp: f32, slope: f32) -> f32 {
+    // Several different spatial scales change curvature, rise and sag separately.
+    let bend = sin(u * 8.7 + seed * 0.27 + 0.55 * sin(phase + seed*0.51));
+    let fold = sin(u * (18.2 + 2.7*sin(seed)) - 0.82*cos(phase*2.0+seed) + seed*0.81);
+    let broad = aurora_morph(u*4.2,seed*2.1,phase);
+    return base + slope*(u-0.70) + amp*(0.61*bend + 0.28*fold + 0.44*broad)
+       + 0.033 * sin(phase*2.0 + seed);
+}
+fn aurora_event(phase: f32) -> f32 {
+    return smoothstep(-0.18, 0.85, cos(phase));
+}
+fn aurora_ribbon(
+    p: vec2f, phase: f32, seed: f32,
+    base: f32, height: f32, amp: f32, slope: f32,
+    center: f32, width: f32, tilt: f32, weight: f32,
+) -> vec3f {
+    // Solve the coordinate at the root of an oblique auroral ray. The ray's
+    // own inclination changes gradually, so the fine filaments are sculpted
+    // and remain continuous as the sheet folds.
+    let b0 = aurora_base(p.x,phase,seed,base,amp,slope);
+    let slant = tilt + 0.073*sin(phase + 8.0*p.x + seed);
+    var u = p.x - slant*(b0-p.y);
+    let b1 = aurora_base(u,phase,seed,base,amp,slope);
+    u = p.x - slant*(b1-p.y);
+    let b = aurora_base(u,phase,seed,base,amp,slope);
+    let tall = max(0.10, height*(0.93 + 0.29*aurora_morph(u*5.6,seed+17.2,phase*2.0)
+        + 0.14*cos(phase - u*9.0 + seed)));
+    let h = (b-p.y)/tall;
+    if (h < -0.18 || h > 1.75) { return vec3f(0.0); }
+    let boundary = smoothstep(-0.12,0.085,h) * (1.0-smoothstep(1.19,1.75,h));
+    // Strongly localize each sheet; broad uneven folds open and close with
+    // different centres instead of making four uniform parallel bands.
+    let middle = center + 0.055*sin(phase + seed*0.73);
+    let w = width * (0.94 + 0.15*cos(phase*2.0+seed));
+    let v = (u-middle) / max(w,0.1);
+    let envelope = exp(-v*v*v*v);
+    let density = 0.5 + 0.5 * aurora_morph(u*7.9,seed*1.7,phase + 0.48*sin(seed));
+    let activity = 0.12 + 0.88 * smoothstep(0.14,0.76,density);
+    let ribs = u*95.0 + 3.9 * sin(u*13.0 + seed + 0.7*cos(phase))
+        + 3.0*aurora_morph(u*7.2,seed+43.,phase + seed);
+    let pleat = aurora_noise(ribs + seed*23.);
+    let fine = aurora_noise(ribs*2.76 + seed*49.);
+    let filament = 0.38 + 0.48*pleat*pleat + 0.18*fine*fine;
+    let life = 0.40 + 0.60*smoothstep(0.05,0.96,0.5+0.5*sin(phase*2.0 + u*11.1 + seed*1.3));
+    let brightness = boundary * envelope * activity * filament * life * weight;
+    // Individual gas populations evolve at different speeds and locations.
+    // The three overlapping weather events favor emerald, crimson, then a
+    // mixture. Each region has a different phase, so this is not a tint on
+    // the completed frame or a uniform crossfade.
+    let offset = 0.60*sin(u*7.2 + seed*0.34) + 0.22*aurora_morph(u*5.3,seed+8.8,phase);
+    // When both gases are active they inhabit partly separate, irregularly
+    // shaped cells. This preserves actual emerald and crimson patches instead
+    // of mixing every ray into the same pale pink or yellow color.
+    let division = smoothstep(0.65,0.79,u + 0.063*sin(seed*0.73 + u*9.1)
+        + 0.032*aurora_morph(u*9.2,seed+9.6,phase));
+    let green_weather = max(aurora_event(phase + offset),
+        1.03*aurora_event(phase - 4.47 + offset*0.71)*(0.065+0.935*(1.0-division)));
+    let red_weather = max(aurora_event(phase - 2.07 + offset),
+        1.04*aurora_event(phase - 4.55 - offset*0.63)*(0.065+0.935*division));
+    let green_cells = 0.43 + 0.57*smoothstep(0.03,0.93,0.5+0.5*aurora_morph(u*5.9,seed+71.,phase));
+    let red_cells = 0.47 + 0.53*smoothstep(0.05,0.93,0.5+0.5*aurora_morph(u*6.4,seed+119.,phase+1.6));
+    let green = (0.031 + 1.44*green_weather) * green_cells *
+       (aurora_gauss((h-0.19)/0.31) + 0.32*aurora_gauss((h-0.44)/0.49));
+    let teal = (0.025 + 0.38*green_weather)*aurora_gauss((h-0.48)/0.46);
+    let red_height = 0.55 + 0.22*aurora_morph(u*4.5,seed+31.,phase);
+    let red = (0.029+1.25*red_weather)*red_cells *
+        (aurora_gauss((h-red_height)/0.40) + 0.22*aurora_gauss((h-0.98)/0.51));
+    return brightness * (vec3f(0.055,0.93,0.40)*green
+        + vec3f(0.05,0.58,0.62)*teal
+        + vec3f(0.97,0.10,0.24)*red);
+}
+fn aurora_field(p: vec2f, phase: f32) -> vec4f {
+    var emitted = vec3f(0.0);
+    // Unequal heights, slopes, extents, phases and inclinations. Some sheets
+    // grow while others dissolve, and not every one reaches the edge.
+    emitted += aurora_ribbon(p,phase,11.,0.58,0.39,0.21,-0.35,0.66,0.31,0.24,1.55);
+    emitted += aurora_ribbon(p,phase,31.,0.75,0.43,0.20,0.31,0.87,0.30,0.15,1.35);
+    emitted += aurora_ribbon(p,phase,59.,0.81,0.31,0.14,-0.25,0.52,0.22,0.31,0.86);
+    emitted += aurora_ribbon(p,phase,83.,0.44,0.38,0.16,0.39,0.85,0.21,0.10,0.88);
+    let dusk = (0.10+0.90*smoothstep(0.04,0.53,p.x)) *
+        (1.0-smoothstep(0.86,0.97,p.y));
+    // Soft emissive shoulder, no hard-clipped RGB or opaque black rectangle.
+    let rgb = (vec3f(1.0) - exp(-emitted * 1.60)) * dusk;
+    let alpha = max(rgb.r,max(rgb.g,rgb.b));
+    return vec4f(rgb,alpha);
 }
 
 struct VOut {
@@ -160,6 +269,9 @@ fn fs(in: VOut) -> @location(0) vec4f {
     if (s.kind == WAVES) {
         let rgb = waves(in.t, s.color.r, s.color2, p);
         return vec4f(rgb, 1.) * s.color.a * clip_coverage(s.clip, p) * mask_coverage(s.mask, p);
+    }
+    if (s.kind == AURORA_FIELD) {
+        return aurora_field(in.t,s.color2.x) * s.color.a * clip_coverage(s.clip,p) * mask_coverage(s.mask,p);
     }
     if (s.kind == NV12) {
         // The aligned Y plane is followed by interleaved CbCr at half resolution.

@@ -183,7 +183,7 @@ pub fn is_liked(uri: &str) -> bool {
 fn inside(ui: &Ui, a: Rect) -> bool {
     ui.pointer_in(a)
 }
-fn fallback(c: &Card) -> Icon {
+pub(crate) fn fallback(c: &Card) -> Icon {
     if is_liked(&c.uri) { Icon::Heart } else { Icon::Music }
 }
 /// How a card rises below the pointer in Liquid Glass. The other themes only light it up or darken it.
@@ -554,7 +554,11 @@ impl Desk {
                 return self.mono_album(ui, album, &h, order.as_deref());
             }
         }
-        self.head(ui, &h, order.as_deref());
+        if let (true, Page::Album(album)) = ((css::signal() || css::tidal()) && ui.available_width() >= 640., p) {
+            self.record_header(ui, album, &h, order.as_deref());
+        } else {
+            self.head(ui, &h, order.as_deref());
+        }
         ui.space(if css::apple() { 20. } else { 12. });
         // A playlist has its description in the head there.
         let told = css::spotify() && matches!(p, Page::List(_));
@@ -1267,10 +1271,41 @@ impl Desk {
         }
         let labels: Vec<_> = chips.iter().map(|c| c.1.as_str()).collect();
         let active = chips.iter().position(|c| c.0 == id).unwrap_or(0);
+        if css::aurora() {
+            if let Some(data) = h.filter(|data| !data.sections.is_empty()) {
+                self.v.home_prev = None;
+                if let Some(n) = self.aurora_home(ui, data, &labels, active, id.is_empty()) { self.go(Route::Home(chips[n].0.clone())); }
+                return;
+            }
+        }
         if css::mono() && id.is_empty() {
             if let Some(data) = h.filter(|data| !data.sections.is_empty()) {
                 self.v.home_prev = None;
                 if let Some(n) = self.mono_home(ui, data, &labels, active) {
+                    self.go(Route::Home(chips[n].0.clone()));
+                }
+                return;
+            }
+        }
+        if css::tidal() && id.is_empty() {
+            if let Some(data) = h.filter(|data| !data.sections.is_empty()) {
+                self.v.home_prev = None;
+                let picked = if self.v.tidal_facets_in_nav { None } else {
+                    let choice = self.choices(ui, "browse-chips", &labels, active);
+                    ui.space(16.);
+                    choice
+                };
+                self.tidal_home(ui, data);
+                if let Some(n) = picked {
+                    self.go(Route::Home(chips[n].0.clone()));
+                }
+                return;
+            }
+        }
+        if css::signal() {
+            if let Some(data) = h.filter(|data| !data.sections.is_empty()) {
+                self.v.home_prev = None;
+                if let Some(n) = self.signal_home(ui, data, &labels, active, id.is_empty()) {
                     self.go(Route::Home(chips[n].0.clone()));
                 }
                 return;
@@ -2285,7 +2320,7 @@ impl Desk {
         // Up to the glass on both sides, where the scroll area of the page ends.
         let (x, clip) = (ui.next_pos().x, ui.clip);
         let rest = if css::spotify() || css::apple() { 0. } else { 6. };
-        let bleed = (x - clip.left() - rest, clip.right() - x - ui.available_width() - rest);
+        let bleed = if css::tidal() || css::aurora() { (0., 0.) } else { (x - clip.left() - rest, clip.right() - x - ui.available_width() - rest) };
         ui.spacing = 8.;
         let near = self.strip(ui, title, subtitle, cards, w, bleed, all);
         ui.spacing = 0.;

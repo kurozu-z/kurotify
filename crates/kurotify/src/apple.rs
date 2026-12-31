@@ -1195,7 +1195,7 @@ impl Desk {
         if a.right() < 0. || !a.intersects(&ui.ctx.screen) {
             return;
         }
-        let Some(blurred) = self.art.blurred(art) else { return };
+        let Some(blurred) = self.art.blurred_in(ui.ctx, art) else { return };
         let shown = 0.4 * ui.opacity;
         let far = ui.ctx.screen.expand(64.);
         let was = ui.ctx.set_negative(false);
@@ -1216,7 +1216,7 @@ impl Desk {
         if a.right() < 0. || !a.intersects(&ui.ctx.screen) {
             return;
         }
-        let Some(blurred) = self.art.blurred(&c.art) else { return };
+        let Some(blurred) = self.art.blurred_in(ui.ctx, &c.art) else { return };
         let shown = 0.4 * ui.opacity;
         // The cover of a tall card is never round.
         let round = c.round && foot.is_none();

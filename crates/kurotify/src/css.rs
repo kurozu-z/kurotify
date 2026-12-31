@@ -222,6 +222,9 @@ impl CustomTheme {
     }
     fn of(skin: Skin) -> Self {
         match skin {
+            Skin::Signal => crate::signal::palette(),
+            Skin::Tidal => crate::tidal::palette(),
+            Skin::Aurora => crate::aurora::palette(),
             Skin::Mono => Self {
                 bg_top: Some(Color::hex(0x191a1b)),
                 bg_bottom: Some(Color::hex(0x191a1b)),
@@ -317,6 +320,10 @@ fn resolve_shown(own: CustomTheme) -> CustomTheme {
 pub fn resolve_in(own: CustomTheme, skin: Skin) -> CustomTheme {
     let flat = skin == Skin::Spotify;
     let mut theme = own.over(CustomTheme::of(skin));
+    if matches!(skin, Skin::Signal | Skin::Aurora) {
+        theme.play_bg = own.play_bg.or(theme.accent);
+        theme.button_active_bg = own.button_active_bg.or(theme.accent);
+    }
     if flat && own.bg_image.is_some() {
         // The picture is seen through all of it, so nothing is mixed with what is below.
         theme.panel = own.surface_bg.or(Some(Color::white(0.02)));
@@ -349,7 +356,7 @@ pub const USUAL_BG: [Color; 2] = [Color::hex(0x4a3a82), Color::hex(0x161430)];
 fn over_theme(own: CustomTheme, palette: CustomTheme) -> CustomTheme {
     let theme = THEME.get();
     let all = own.over(theme).over(palette);
-    if spotify() || apple() || mono() {
+    if spotify() || apple() || mono() || signal() || tidal() || aurora() {
         return all;
     }
     if own.has_custom_bg() || BACKDROP.get() && (theme.has_custom_bg() || palette.has_custom_bg()) {
@@ -448,6 +455,17 @@ pub fn set_picture_missing(on: bool) {
 /// Whether the Apple Music version of the interface is drawn.
 pub fn apple() -> bool {
     SKIN.get() == Skin::Apple
+}
+
+pub fn aurora() -> bool {
+    SKIN.get() == Skin::Aurora
+}
+pub fn tidal() -> bool {
+    SKIN.get() == Skin::Tidal
+}
+
+pub fn signal() -> bool {
+    SKIN.get() == Skin::Signal
 }
 
 pub fn mono() -> bool {

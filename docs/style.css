@@ -212,6 +212,10 @@ summary::-webkit-details-marker { display: none }
 .plus { transition: transform var(--quick); color: var(--secondary) }
 details[open] .plus { transform: rotate(45deg) }
 .questions p { margin: 0 32px 24px 0; max-width: 64ch }
+.theme-previews { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 12px; margin: 0 0 24px; }
+.theme-previews figure { margin: 0; min-width: 0 }
+.theme-previews img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px }
+.theme-previews figcaption { color: var(--secondary); font-size: 13px; margin-top: 6px }
 
 /* Releases */
 .section-title { justify-content: space-between; gap: 16px; margin-bottom: 32px; flex-wrap: wrap }

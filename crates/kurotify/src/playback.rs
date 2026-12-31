@@ -347,7 +347,12 @@ impl TempoBlock {
             }
             let ((hover, lifted), opacity) = (looks[1], ui.opacity);
             ui.opacity *= 1. - lifted;
-            mixer::key_chip(ui, a.translate(vec2(0., -hover)), t);
+            if css::signal() || css::tidal() || css::aurora() {
+                ui.painter().fill(a, 4., Color::white(0.08 + hover * 0.08));
+                center(ui, a, &t.key, 11., Weight::Medium, text_color());
+            } else {
+                mixer::key_chip(ui, a.translate(vec2(0., -hover)), t);
+            }
             ui.opacity = opacity
         }
         pressed
@@ -400,7 +405,7 @@ impl Desk {
                     .tracking()
                     .scale(0.52)
                     .width(b.width())
-                    .tint(WHITE)
+                    .tint(if css::signal() || css::aurora() { accent_color() } else { WHITE })
                     .track_color(Color::white(0.18)),
             )
         });
@@ -856,9 +861,8 @@ impl Desk {
             }
         }
     }
-    /// The player under the page. `small` puts the seek line on a row of its own.
-    pub fn player_bar(&mut self, ui: &mut Ui, a: Rect, small: bool) {
-        let w = a.width();
+    /// Track controls shared by the standard and Signal transports. Returns true for speech.
+    pub(crate) fn bar_track(&mut self, ui: &mut Ui, art: Rect, label: Rect) -> bool {
         let speaking = self.audio.now_playing.as_ref().is_some_and(|t| t.narration.is_some());
         if speaking {
             self.v.seek = None;
@@ -873,7 +877,6 @@ impl Desk {
             self.want_tempos(&t.uri, audio.upcoming.len(), ahead.chain([t.uri.as_str()]));
             None
         });
-        let art = if small { sub(a, 14., 10., 48., 48.) } else { sub(a, 14., 14., 56., 56.) };
         self.now_cover(ui, art);
         let (r, h) = hit(ui, "expand", art, tr("Expand player"));
         ui.painter().fill(art, cover_radius(art.width()), Color::black(0.5 * h));
@@ -883,6 +886,13 @@ impl Desk {
         } else if r.secondary_clicked {
             self.song_menu(ui.ctx)
         }
+        self.track_line_tempo(ui, label, 14.5, tempo.as_ref());
+        speaking
+    }
+    /// The player under the page. `small` puts the seek line on a row of its own.
+    pub fn player_bar(&mut self, ui: &mut Ui, a: Rect, small: bool) {
+        let w = a.width();
+        let art = if small { sub(a, 14., 10., 48., 48.) } else { sub(a, 14., 14., 56., 56.) };
         let dj = self.dj_access == Some(true);
         if small {
             let right = w - 44.;
@@ -892,7 +902,7 @@ impl Desk {
                 mid -= 40.
             }
             let room = mid - 57. - 8. - 74.;
-            self.track_line_tempo(ui, sub(a, 74., 14., room, 48.), 14.5, tempo.as_ref());
+            let speaking = self.bar_track(ui, art, sub(a, 74., 14., room, 48.));
             self.steps(ui, vec2(a.left() + mid, a.top() + 34.));
             self.more_button(ui, sub(a, right, 17., 34., 34.), false);
             if !speaking {
@@ -904,12 +914,16 @@ impl Desk {
         // The transport is in the middle, unless that leaves no room for a short track line.
         let track = 84.;
         let mid = (w * 0.5).max(track + 150. + 12. + mid_w * 0.5);
-        self.track_line_tempo(ui, sub(a, track, 20., mid - mid_w * 0.5 - 12. - track, 48.), 14.5, tempo.as_ref());
+        let speaking = self.bar_track(ui, art, sub(a, track, 20., mid - mid_w * 0.5 - 12. - track, 48.));
         self.transport(ui, vec2(a.left() + mid, a.top() + 30.), 0.86);
         if !speaking {
             self.progress(ui, sub(a, mid - mid_w * 0.5, 47., mid_w, 32.));
         }
-        let (tools, spare) = Tool::fitting(w - 10. - mid - mid_w * 0.5 - 12., dj);
+        self.bar_tools(ui, a, w - 10. - mid - mid_w * 0.5 - 12., dj);
+    }
+    pub(crate) fn bar_tools(&mut self, ui: &mut Ui, a: Rect, room: f32, dj: bool) {
+        let w = a.width();
+        let (tools, spare) = Tool::fitting(room, dj);
         let loud = tools.contains(&Tool::Volume);
         let mut x = w - 10.;
         for tool in Tool::FROM_THE_RIGHT.into_iter().filter(|t| tools.contains(t)) {
@@ -1151,6 +1165,7 @@ impl Desk {
     pub fn inspector(&mut self, ui: &mut Ui) {
         let panel = ui.available();
         let pane = self.v.last_pane;
+        if css::aurora() && pane == Pane::Details { return self.aurora_details(ui); }
         let full_canvas = pane == Pane::Details
             && self.extra.kuro_canvas_full_bleed
             && self.has_active_canvas();

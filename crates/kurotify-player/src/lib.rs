@@ -2563,7 +2563,8 @@ impl Engine {
                     // A failed stream has no output to resume. Reopen only that track,
                     // never a stopped or paused one, and keep the queue and seek point.
                     if self.player.is_none() && self.pending.is_none() && !self.stop_requested
-                        && !self.state.paused && self.state.error.is_some()
+                        && !self.state.paused && self.state.error.as_deref().is_some_and(|e|
+                            e.starts_with("Playback error:") || e.starts_with("Offline:"))
                         && self.state.now_playing.as_ref().is_some_and(|t| t.uri.starts_with("spotify:track:"))
                     {
                         self.release_load(None);
@@ -2866,6 +2867,24 @@ impl Engine {
                     warmed = false;
                 }
                 match cmd {
+                    PlayerCommand::SetOffline(None) if self.queue.offline.is_some() => {
+                        self.apply_meta_command(PlayerCommand::SetOffline(None));
+                        warmed = false;
+                        // A live output can still be waiting on a dead HTTP body.
+                        // Do not disturb a finished download or local playback.
+                        if self.active.as_ref().is_some_and(|load| !load.is_done() || load.interrupted().is_some()) {
+                            if let Some(player) = self.player.as_ref() {
+                                self.defer_seek(Some(player.position_ms()), false);
+                                self.pending_paused = self.state.paused;
+                                self.pending = self.state.now_playing.clone();
+                                self.pending_auto = false;
+                                self.release_load(None);
+                                self.loader.cancel_all();
+                                self.fade_player();
+                                return;
+                            }
+                        }
+                    }
                     PlayerCommand::SetPaused(paused) => {
                         if let Some(player) = self.player.as_ref() {
                             if paused { player.pause(); } else { player.resume(); }

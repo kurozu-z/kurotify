@@ -289,7 +289,13 @@ impl Desk {
         self.lab_keys(ctx);
         let show_news = self.begin(ctx);
         self.apply_look(ctx);
-        if self.extra.skin == Some(Skin::Mono) {
+        if css::aurora() {
+            self.aurora_background(ctx);
+            self.layout(ctx);
+        } else if css::signal() || css::tidal() {
+            self.theme_background(ctx);
+            self.layout(ctx);
+        } else if self.extra.skin == Some(Skin::Mono) {
             self.mono_background(ctx);
             self.layout(ctx);
         } else if css::spotify() {
@@ -360,7 +366,7 @@ impl Desk {
 
         // The player lies under everything, so its buttons stay where they are when a panel opens.
         let small = s.width() - 2. * gap < playback::SMALL_BAR;
-        let bar_h = if small { 104. } else { 84. };
+        let bar_h = if css::tidal() && s.width() - 2. * gap >= 1100. { 104. } else if css::signal() && s.width() - 2. * gap >= 1000. { 88. } else if small { 104. } else { 84. };
         let bar = rect(gap, s.bottom() - gap - bar_h, s.width() - 2. * gap, bar_h);
         // The big player has controls of its own, and leaves that room to the panels.
         let h = lerp(bar.top(), s.bottom(), expand) - gap - top;
@@ -372,16 +378,24 @@ impl Desk {
         let free = if editing { mix.docked.left().min(inspector.left()) } else { inspector.left() };
         let right = if free - shelf.right() - 2. * gap < 310. { inspector.left() } else { free };
         let area = Rect { min: vec2(shelf.right() + gap, s.top()), max: vec2(right - gap, s.bottom()) };
-        let page = area.shrink2(vec2(if mono { (area.width() * 0.045).clamp(16., 80.) } else { GUTTER }, 0.));
+        let page = area.shrink2(vec2(if css::tidal() { (area.width() * 0.036).clamp(16., 52.) } else if mono { (area.width() * 0.045).clamp(16., 80.) } else { GUTTER }, 0.));
 
         if !hidden && away < 0.999 && !alone {
-            Panel::new("library", shelf).padding(0.).corner(t.radius).presence(1. - mix_full).show(ctx, |ui| {
-                ui.clip = ui.clip.intersect(shelf);
-                let opacity = ui.opacity;
-                ui.opacity = opacity * lang_alpha;
-                if fold > 0.5 { self.rail(ui) } else { self.shelf(ui) }
-                ui.opacity = opacity;
-            });
+            if css::aurora() {
+                self.aurora_library(ctx, shelf, fold > 0.5, lang_alpha * (1. - mix_full));
+            } else if css::tidal() {
+                self.tidal_library(ctx, shelf, fold > 0.5, lang_alpha * (1. - mix_full));
+            } else if css::signal() {
+                self.signal_library(ctx, shelf, fold > 0.5, lang_alpha * (1. - mix_full));
+            } else {
+                Panel::new("library", shelf).padding(0.).corner(t.radius).presence(1. - mix_full).show(ctx, |ui| {
+                    ui.clip = ui.clip.intersect(shelf);
+                    let opacity = ui.opacity;
+                    ui.opacity = opacity * lang_alpha;
+                    if fold > 0.5 { self.rail(ui) } else { self.shelf(ui) }
+                    ui.opacity = opacity;
+                });
+            }
             self.library_drop_target(ctx, shelf, t.radius);
         }
         if !hidden { self.library_edge(ctx, shelf, edge.filter(|_| mix_full < 0.001), room); } else { self.v.library_edge = Rect::default(); }
@@ -394,20 +408,41 @@ impl Desk {
         if editing {
             self.v.floating[4] = mix.now
         }
+        self.dj.anchor = dj::NOWHERE;
+        let nav_h = if css::tidal() && s.height() >= 640. { 76. } else { TOOLBAR };
         if chrome > 0.001 {
             let right = page.right().min(if editing { free - gap - GUTTER } else { page.right() });
-            let nav = rect(page.left(), top, right - page.left(), TOOLBAR);
-            if mono { self.mono_nav(ctx, nav, chrome); } else { self.toolbar(ctx, nav, chrome, lang_alpha) }
+            let nav = rect(page.left(), top, right - page.left(), nav_h);
+            if css::aurora() { self.aurora_nav(ctx, nav, chrome * lang_alpha); }
+            else if css::tidal() { self.tidal_nav(ctx, nav, chrome * lang_alpha); }
+            else if css::signal() { self.signal_nav(ctx, nav, chrome * lang_alpha); }
+            else if mono { self.mono_nav(ctx, nav, chrome); }
+            else { self.toolbar(ctx, nav, chrome, lang_alpha) }
         }
         if !alone {
             // The page ends below that line and dissolves there, so nothing runs into the search.
-            let body = Rect { min: vec2(page.left(), top + TOOLBAR), max: page.max };
-            let insets = (16., bar_h + gap + 20.);
-            self.content(ctx, body, chrome, insets, insets, (28., 72.), lang_alpha, lang_slide);
+            let mut body = Rect { min: vec2(page.left(), top + nav_h), max: page.max };
+            let (bottom, fade) = if css::signal() || css::aurora() {
+                body.max.y = bar.top() - gap;
+                (16., 18.)
+            } else {
+                (bar_h + gap + 20., 72.)
+            };
+            let insets = (if css::tidal() { 28. } else { 16. }, bottom);
+            self.content(ctx, body, chrome, insets, insets, (28., fade), lang_alpha, lang_slide);
         }
         self.v.page_targets = self.v.right_targets.len();
-        self.dj.anchor = dj::NOWHERE;
-        if mono && expand < 0.999 {
+        if css::aurora() && expand < 0.999 {
+            region(ctx, "aurora-player", bar, |ui| {
+                ui.opacity = (1. - expand) * lang_alpha;
+                self.aurora_player(ui, bar, small);
+            });
+        } else if css::signal() && expand < 0.999 {
+            region(ctx, "signal-player", bar, |ui| {
+                ui.opacity = (1. - expand) * lang_alpha;
+                self.signal_player(ui, bar, small);
+            });
+        } else if mono && expand < 0.999 {
             region(ctx, "mono-player", bar, |ui| {
                 ui.opacity = (1. - expand) * lang_alpha;
                 self.mono_player(ui, bar, small);
@@ -418,7 +453,7 @@ impl Desk {
             Panel::new("player", bar).padding(0.).corner(t.radius).material(dense).presence(1. - expand).show(ctx, |ui| {
                 let opacity = ui.opacity;
                 ui.opacity = opacity * lang_alpha;
-                self.player_bar(ui, bar, small);
+                if css::tidal() { self.tidal_player(ui, bar, small); } else { self.player_bar(ui, bar, small); }
                 ui.opacity = opacity;
             });
         }
@@ -440,7 +475,14 @@ impl Desk {
                 self.mix_panel(ui)
             });
         }
-        if pane > 0.001 {
+        if pane > 0.001 && css::aurora() && self.v.last_pane == Pane::Details {
+            region(ctx, "aurora-inspector", inspector, |ui| {
+                ui.opacity = lang_alpha;
+                ui.clip = ui.clip.intersect(inspector);
+                self.aurora_details_backdrop(ui,inspector);
+                self.inspector(ui);
+            });
+        } else if pane > 0.001 {
             Panel::new("inspector", inspector).padding(0.).corner(t.radius).show(ctx, |ui| {
                 ui.clip = ui.clip.intersect(inspector);
                 let opacity = ui.opacity;
@@ -470,7 +512,7 @@ impl Desk {
         self.v.library_narrow = ctx.screen.width() < if side_open { NARROW_WITH_PANE } else { NARROW };
         self.v.library_open &= self.v.library_narrow;
         let edge = (fits && !self.v.fullscreen && !covered).then(|| self.pull_library(ctx, room));
-        self.v.rail = !fits || if self.v.library_narrow { !self.v.library_open } else { self.extra.compact };
+        self.v.rail = !fits || if self.v.library_narrow { !self.v.library_open } else if css::aurora() { !self.extra.theme_switch("library") } else { self.extra.compact };
         (edge, room)
     }
     /// Width of the library when it is open.
@@ -925,7 +967,7 @@ impl Desk {
         let hint = short.as_ref().map_or(hint, |t| t.as_str());
         let submit = !self.pick_suggestion(ui.ctx) && submit;
         let field = TextEdit::new(&mut self.v.query).search().hint(hint).width(w);
-        let r = ui.add(if css::apple() { field.bare() } else { field });
+        let r = ui.add(if css::tidal() { field.plain().corner(20.) } else if css::apple() || css::aurora() { field.bare() } else { field });
         ui.ctx.access_label(r.id, tr("Search"));
         (self.v.search_rect, self.v.search_id) = (r.rect, Some(r.id));
         let sent = std::mem::take(&mut self.v.focus_search);
@@ -1771,7 +1813,10 @@ impl Desk {
             Some(Page::Profile(p)) => p.avatar.clone(),
             _ => ImageSet::default(),
         };
-        self.cover(ui, a, &art, true, Icon::User);
+        if css::aurora() && art.sources.is_empty() {
+            ui.painter().fill(a,Corner::Capsule,accent_color().fade(0.09));
+            ui.painter().icon(a.center(),16.,Icon::User,muted_color());
+        } else { self.cover(ui, a, &art, true, Icon::User); }
         let menu_open = ui.ctx.popup_open(Self::profile_menu_id());
         let on_own_profile = self.own_profile_route().as_ref() == Some(&self.route);
         let on = menu_open || self.route == Route::Settings || on_own_profile;

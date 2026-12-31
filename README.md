@@ -85,6 +85,15 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
 
 </details>
 
+<details>
+<summary><strong>Native themes — Aurora, Signal and TIDAL (0.2.7)</strong></summary>
+
+<img src="assets/themes/aurora/1.jpg" alt="Aurora theme: procedural northern lights, panoramic featured record and themed track details" width="100%">
+<img src="assets/themes/signal/1.jpg" alt="Signal theme: graphite and amber interface" width="49%">
+<img src="assets/themes/tidal/1.jpg" alt="TIDAL theme: black interface, large covers and floating player" width="49%">
+
+</details>
+
 ---
 
 ## Download
@@ -162,7 +171,8 @@ Flatpak (`.flatpak`) and Snap (`.snap`) bundles are also attached to releases. S
 | **Spicy Lyrics & `[SLT]` Translator** | Fullscreen syllable/line karaoke lyrics with animated cover-art backdrops, offline Japanese/Korean/Chinese romanization & furigana, and real-time translation via Google, DeepL, Gemini, OpenAI, OpenRouter, Groq, or custom endpoints with local caching |
 | **±12 dB Equalizer & DSP** | 6/12-band Basic/Pro EQ (`±12 dB`), direct numeric dB input, **AutoGenre EQ** for Spotify & local files, auto preamp, limiter, real-time spectrum, and audio effects (`Underwater`, `Underwater Wave`, `Lo-Fi`, `Telephone`, `Echo`, `Chorus`, `Reverb`) |
 | **Dynamic Island Visualizer** | 60 FPS beat-reactive spectrum capsule with rolling AGC and spring physics in both the top toolbar and floating mini-player |
-| **Liquid Glass & Themes** | Minimalist frosted dark **Liquid Glass** default, plus Spotify & Apple Music layouts, 12 liquid-glass wave app icons, color theme gallery, and Custom CSS |
+| **Liquid Glass & Themes** | Minimalist frosted dark **Liquid Glass** default, plus Spotify, Apple Music, Mono, Signal, TIDAL and Aurora layouts, 12 liquid-glass wave app icons, color theme gallery, and Custom CSS |
+| **New native layouts (0.2.7)** | Aurora with procedural green and red northern lights, a panoramic featured record and selectable themed or artwork-based details background; Signal with graphite and amber; TIDAL with large covers and a floating player. TIDAL's stream-quality badge shows the reported format and opens Streaming quality settings. |
 | **Cinema Lyrics artwork (0.2.6)** | Clean 4:5 Canvas with top/bottom cropping; choose 1:1, 4:5 or 9:16 for your own theme and track covers in lyrics, with normal artwork restored on reset |
 | **Local visual studio (0.2.4)** | Per-theme window background and default player artwork, individual track artwork overrides, local GIF/PNG/JPG/WebP files, background dimming and a GIF animation toggle |
 | **Playlist transfer (0.2.4)** | **Local files → Import** opens the official TuneMyMusic site in a temporary WebView2 session on Windows; sign in and choose transfers yourself. If a provider needs a full browser, open a separate Edge InPrivate window. Other platforms offer an explicit link to the official site. TuneMyMusic's limits apply. |

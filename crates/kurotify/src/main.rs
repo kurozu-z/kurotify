@@ -60,6 +60,9 @@ mod shows;
 #[cfg(windows)]
 mod setup;
 mod shell;
+mod signal;
+mod tidal;
+mod aurora;
 mod shortcuts;
 mod sidebar;
 mod skin;

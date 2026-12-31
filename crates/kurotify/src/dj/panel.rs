@@ -130,14 +130,18 @@ impl Desk {
         let (r, h) = hit(ui, "dj", home, tr("Spotify DJ"));
         let gel = PressEffect::update(ui.ctx, &r, 1.);
         let lit = ui.ctx.animate_bool(r.id.with("lit"), self.dj.open || self.dj_speaks(), Tuning::SMOOTH).clamp(0., 1.);
-        let (time, level) = self.dj_motion(ui.ctx, r.id, lit.max(h) > 0.01);
-        let mid = gel.rect.center();
-        let size = gel.rect.width() - 2. + 1.5 * h;
-        if lit > 0.01 {
-            ui.painter().stroke(Rect::from_center_size(mid, Vec2::splat(size + 5.)), Corner::Capsule, 1.6, MINT.fade(0.85 * lit))
+        if css::signal() || css::tidal() || css::aurora() {
+            center(ui, gel.rect, "DJ", 14., Weight::Semibold, muted_color().lerp(accent_color(), lit.max(h)));
+        } else {
+            let (time, level) = self.dj_motion(ui.ctx, r.id, lit.max(h) > 0.01);
+            let mid = gel.rect.center();
+            let size = gel.rect.width() - 2. + 1.5 * h;
+            if lit > 0.01 {
+                ui.painter().stroke(Rect::from_center_size(mid, Vec2::splat(size + 5.)), Corner::Capsule, 1.6, MINT.fade(0.85 * lit))
+            }
+            mark::logo(ui, mid, size, time, level);
+            touch_light(&mut ui.painter(), &gel, Corner::Capsule, 0.25);
         }
-        mark::logo(ui, mid, size, time, level);
-        touch_light(&mut ui.painter(), &gel, Corner::Capsule, 0.25);
         if r.hovered && !self.dj.open {
             tooltip(ui.ctx, r.id, home, tr("Spotify DJ"))
         }

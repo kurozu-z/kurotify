@@ -25,19 +25,21 @@ const MOST_THEMES: usize = 500;
 /// that is tried again after it failed.
 const FRESH: f64 = 300.;
 const RETRY: f64 = 30.;
-/// The least width of the card of a theme and of a color theme, and the space between two.
-const CARD: f32 = 300.;
+/// Size of a color tile and the gap between theme cards.
 const TILE: (f32, f32) = (168., 94.);
 const GAP: f32 = 18.;
 /// Height of a picture for its width.
 const SHAPE: f32 = 0.625;
 
 /// The themes. Their files only say who made them, and in numbers what [`Look::usual`] is.
-const OFFICIAL: [(&str, Skin, &str); 4] = [
+const OFFICIAL: [(&str, Skin, &str); 7] = [
     ("spotify", Skin::Spotify, include_str!("../../../themes/spotify.css")),
     ("liquid-glass", Skin::Glass, include_str!("../../../themes/liquid-glass.css")),
     ("apple-music", Skin::Apple, include_str!("../../../themes/apple-music.css")),
     ("mono", Skin::Mono, include_str!("../../../themes/mono.css")),
+    ("signal", Skin::Signal, include_str!("../../../themes/signal.css")),
+    ("aurora", Skin::Aurora, include_str!("../../../themes/aurora.css")),
+    ("tidal", Skin::Tidal, include_str!("../../../themes/tidal.css")),
 ];
 /// Pictures of Apple Music for as long as the gallery has none of it. The test `pictures_of_the_themes` takes them.
 const MUSIC: [&[u8]; 7] = [
@@ -51,10 +53,22 @@ const MUSIC: [&[u8]; 7] = [
 ];
 const BUNDLED: &str = "bundled:music/";
 const MONO_HOME: &str = "bundled:mono/1.jpg";
+const SIGNAL_HOME: &str = "bundled:signal/1.jpg";
+const AURORA_HOME: &str = "bundled:aurora/1.jpg";
+const TIDAL_HOME: &str = "bundled:tidal/1.jpg";
 /// The picture of Glongq, who made it, until the gallery has that too.
 const GLONGQ: &str = "https://avatars.githubusercontent.com/u/281254837?v=4&s=96";
 /// A picture that comes with the app, by its address.
 pub fn bundled(url: &str) -> Option<Vec<u8>> {
+    if url == AURORA_HOME { return Some(include_bytes!("../../../assets/themes/aurora/1.jpg").to_vec()); }
+    if url == crate::aurora::SCENE { return Some(include_bytes!("../../../assets/themes/aurora/polar-night.jpg").to_vec()); }
+    if url == crate::aurora::SKY { return Some(include_bytes!("../../../assets/themes/aurora/sky-redgreen-base.jpg").to_vec()); }
+    if url == TIDAL_HOME {
+        return Some(include_bytes!("../../../assets/themes/tidal/1.jpg").to_vec());
+    }
+    if url == SIGNAL_HOME {
+        return Some(include_bytes!("../../../assets/themes/signal/1.jpg").to_vec());
+    }
     if url == MONO_HOME {
         return Some(include_bytes!("../../../assets/themes/mono/1.jpg").to_vec());
     }
@@ -129,7 +143,7 @@ fn address(path: &str) -> Option<String> {
 impl Theme {
     /// Made by Kurotify. One of somebody else only has the name of its author.
     fn is_official(&self) -> bool {
-        matches!(self.base, Some(Skin::Spotify | Skin::Glass | Skin::Mono))
+        matches!(self.base, Some(Skin::Spotify | Skin::Glass | Skin::Mono | Skin::Signal | Skin::Tidal | Skin::Aurora))
     }
     pub fn read(id: &str, css: &str) -> Self {
         let say = |key, most| said(css, key, most);
@@ -452,19 +466,29 @@ impl Default for Themes {
     fn default() -> Self {
         let never = f64::NEG_INFINITY;
         Self {
-            official: OFFICIAL
-                .iter()
-                .map(|(id, skin, css)| {
-                    let mut theme = Theme::read(id, &css.replace("\r\n", "\n"));
-                    if *skin == Skin::Apple {
-                        theme.facts.pictures = (0..MUSIC.len()).map(|n| format!("{BUNDLED}{n}")).collect();
-                        theme.facts.avatar = address(GLONGQ).unwrap_or_default()
-                    } else if *skin == Skin::Mono {
-                        theme.facts.pictures.push(MONO_HOME.into());
-                    }
-                    Rc::new(theme)
-                })
-                .collect(),
+            official: {
+                let mut themes: Vec<_> = OFFICIAL
+                    .iter()
+                    .map(|(id, skin, css)| {
+                        let mut theme = Theme::read(id, &css.replace("\r\n", "\n"));
+                        if *skin == Skin::Apple {
+                            theme.facts.pictures = (0..MUSIC.len()).map(|n| format!("{BUNDLED}{n}")).collect();
+                            theme.facts.avatar = address(GLONGQ).unwrap_or_default()
+                        } else if *skin == Skin::Mono {
+                            theme.facts.pictures.push(MONO_HOME.into());
+                        } else if *skin == Skin::Signal {
+                            theme.facts.pictures.push(SIGNAL_HOME.into());
+                        } else if *skin == Skin::Aurora {
+                            theme.facts.pictures.push(AURORA_HOME.into());
+                        } else if *skin == Skin::Tidal {
+                            theme.facts.pictures.push(TIDAL_HOME.into());
+                        }
+                        Rc::new(theme)
+                    })
+                    .collect();
+                themes.sort_by_key(|theme| !theme.is_official());
+                themes
+            },
             mine: Vec::new(),
             shared: Vec::new(),
             usual: Rc::default(),
@@ -609,7 +633,7 @@ struct State {
 
 /// The window in a few strokes, in the colors and shapes of a theme.
 fn picture(ui: &mut Ui, a: Rect, own: CustomTheme, skin: Skin) {
-    if skin == Skin::Mono { return skin::preview(ui, a, skin); }
+    if matches!(skin, Skin::Mono | Skin::Signal | Skin::Tidal | Skin::Aurora) { return skin::preview(ui, a, skin); }
     let (t, flat) = (css::resolve_in(own, skin), skin == Skin::Spotify);
     let k = a.width() / 100.;
     let at = |x: f32, y: f32, w: f32, h: f32| sub(a, x * k, y * k, w * k, h * k);
@@ -987,8 +1011,7 @@ impl Desk {
     fn theme_cards(&mut self, ui: &mut Ui) -> Option<(Rc<Theme>, Act)> {
         let themes = self.themes.official.clone();
         let w = ui.available_width();
-        let cols = ((w + GAP) / (CARD + GAP)).floor().max(1.) as usize;
-        let cols = if cols == 3 && themes.len() == 4 { if w >= 850. { 4 } else { 2 } } else { cols };
+        let cols = if w >= 1120. { 6 } else if w >= 690. { 3 } else if w >= 445. { 2 } else { 1 };
         let cell = (w + GAP) / cols as f32 - GAP;
         let mut act = None;
         for (n, a) in cells(ui, themes.len(), cols, vec2(GAP, 22.), cell * SHAPE + 52.) {
@@ -1571,6 +1594,18 @@ mod tests {
         let mono = all.iter().find(|t| t.base == Some(Skin::Mono)).unwrap();
         assert_eq!(mono.facts.pictures, [MONO_HOME]);
         assert!(image::load_from_memory(&bundled(MONO_HOME).unwrap()).is_ok());
+        let aurora = all.iter().find(|t| t.base == Some(Skin::Aurora)).unwrap();
+        assert!(aurora.is_official() && aurora.facts.pictures == [AURORA_HOME]);
+        assert!(image::load_from_memory(&bundled(AURORA_HOME).unwrap()).is_ok());
+        let tidal = all.iter().find(|t| t.base == Some(Skin::Tidal)).unwrap();
+        assert!(tidal.is_official());
+        assert_eq!(tidal.facts.pictures, [TIDAL_HOME]);
+        assert!(image::load_from_memory(&bundled(TIDAL_HOME).unwrap()).is_ok());
+        let signal = all.iter().find(|t| t.base == Some(Skin::Signal)).unwrap();
+        assert!(signal.is_official());
+        assert_eq!(signal.facts.pictures, [SIGNAL_HOME]);
+        assert!(image::load_from_memory(&bundled(SIGNAL_HOME).unwrap()).is_ok());
+        assert!(all.windows(2).all(|pair| pair[0].is_official() || !pair[1].is_official()));
         let music = all.iter().find(|t| t.base == Some(Skin::Apple)).unwrap();
         assert!(!music.is_official() && music.facts.pictures.len() == MUSIC.len() && music.facts.avatar == GLONGQ, "it is there before the gallery has it");
     }

@@ -76,6 +76,9 @@ impl Look {
     /// A version without any theme.
     pub fn usual(skin: Skin) -> Self {
         match skin {
+            Skin::Aurora => Self { radius: 12., gap: 12., side: 282., row: 48., card: 152., space: 14., ..Self::default() },
+            Skin::Tidal => Self { radius: 16., gap: 10., side: 280., row: 56., card: 220., space: 20., ..Self::default() },
+            Skin::Signal => Self { radius: 12., gap: 12., side: 264., row: 52., card: 160., space: 16., ..Self::default() },
             Skin::Mono => Self { radius: 6., gap: 8., side: 286., row: 48., card: 168., space: 20., ..Self::default() },
             Skin::Glass => Self::default(),
             Skin::Spotify => Self { radius: 8., gap: 8., side: 320., row: 50., space: 20., ..Self::default() },
@@ -100,7 +103,7 @@ impl Look {
         ctx.theme.thick.blur = self.blur;
         ctx.theme.regular.blur = self.blur * 0.75;
         ctx.theme.glass_tint = self.tint;
-        ctx.theme.flat = (css::spotify() && !css::see_through()).then_some(Color::hex(0x282828));
+        ctx.theme.flat = (css::signal() || css::spotify() && !css::see_through()).then_some(Color::hex(0x282828));
     }
 }
 /// Adds the typefaces that come with the app. [`fonts`] takes them by name.
@@ -1169,7 +1172,7 @@ pub fn play_in(ui: &mut Ui, key: impl Hash, a: Rect, on: bool, loading: bool, pl
     let clear = css::see_through();
     let corner = if clear { Corner::Radius(b.height() * 0.24) } else { Corner::Capsule };
     // Over a picture the player has only the sign.
-    let bare = clear && plain;
+    let bare = (clear || css::tidal()) && plain;
     let fg = if bare { text_color() } else { fg };
     let mut p = ui.painter();
     if !bare {
@@ -1588,7 +1591,7 @@ pub fn section_size() -> f32 {
     if css::apple() {
         return 16.;
     }
-    if css::spotify() { 21.5 } else { 20. }
+    if css::tidal() { 24. } else if css::spotify() { 21.5 } else { 20. }
 }
 pub fn section_title(ui: &mut Ui, s: &str) {
     let a = row(ui, 32.);
@@ -1699,7 +1702,7 @@ pub fn choose(ui: &mut Ui, look: Choices, items: &[(Rect, &str)], size: f32, on:
         (if moving { Rect { min: b.min + (gel.min - a.min) * k, max: b.max + (gel.max - a.max) * k } } else { gel }, shown)
     });
     let under: Vec<f32> = items.iter().map(|(a, _)| mark.map_or(0., |(b, shown)| covered(b, *a) * shown)).collect();
-    let (top, bottom, words) = if chips {
+    let (top, bottom, words) = if chips && !css::signal() {
         (text_color(), text_color(), ink_color())
     } else {
         let top = theme.button_active_bg.unwrap_or(Color::BLUE);
@@ -1886,17 +1889,27 @@ struct ImageEntry {
     born: f64,
     loaded: f64,
     seen: u64,
+    last_seen: f64,
     aspect: f32,
     blur: ImageId,
     light: f32,
     /// Loaded for another artwork quality, and not asked for since.
     old: bool,
 }
+impl ImageEntry {
+    fn touch(&mut self, ctx: &Context) {
+        self.seen = ctx.frame;
+        self.last_seen = ctx.time;
+    }
+}
 // Base RGBA surfaces, before GPU mipmaps, which add a third. Keep the memory
 // cache small; older covers reload quickly from the on-disk cover cache.
 const ART_BUDGET: usize = 64 * 1024 * 1024;
 const MAX_ART_IMAGES: usize = 96;
 const MAX_PENDING_ART: usize = 16;
+// Decode old covers again from the existing disk cache, rather than retaining
+// their GPU resources forever just because the memory budget was not reached.
+const ART_UNUSED_AFTER: f64 = 30.;
 /// Covers are kept no larger than this until one is shown larger. A power of two, because older
 /// GPUs round textures with mipmaps up to one: 640 pixels take as much memory as 1024.
 pub const COVER_PX: u32 = 512;
@@ -1914,7 +1927,7 @@ fn swap_fade(age: f64) -> (f32, f32) {
     (((1.5 - t) * 2.).clamp(0., 1.) as f32, t.clamp(0., 1.) as f32)
 }
 /// The part of a picture that fills a cover.
-fn fill_uv(aspect: f32, a: Rect) -> Rect {
+pub(crate) fn fill_uv(aspect: f32, a: Rect) -> Rect {
     let (aspect, target) = (aspect.max(0.01), (a.width() / a.height().max(1.)).max(0.01));
     if aspect > target {
         let w = target / aspect;
@@ -2001,9 +2014,17 @@ impl Art {
         }
     }
 
-    /// The small blurred copy of a cover that is loaded.
+    /// Inspect whether an image is already cached without marking it as drawn.
+    #[cfg(feature = "lab")]
     pub(crate) fn blurred(&self, art: &ImageSet) -> Option<ImageId> {
         urls(art).find_map(|u| self.images.get(&*u).map(|e| e.blur))
+    }
+    /// The small blurred copy of a cover being drawn.
+    pub(crate) fn blurred_in(&mut self, ctx: &Context, art: &ImageSet) -> Option<ImageId> {
+        urls(art).find_map(|u| self.images.get_mut(&*u).map(|e| {
+            e.touch(ctx);
+            e.blur
+        }))
     }
     /// Image, time it appeared and aspect of a cover whose longer side is `side` points. Until the
     /// right file is there, the largest loaded one stands in. Then the right one comes in over it,
@@ -2024,7 +2045,7 @@ impl Art {
         let before = self.images.get(&url).and_then(|e| Some((e.before?, e.aspect)));
         let under = before.filter(|_| fresh).or_else(|| {
             let e = self.images.get_mut(&**other.as_ref().filter(|_| fresh)?)?;
-            e.seen = ctx.frame;
+            e.touch(ctx);
             Some((e.id, e.aspect))
         });
         let e = if let Some(e) = self.images.get_mut(&url) {
@@ -2043,13 +2064,13 @@ impl Art {
             e.born = f64::NEG_INFINITY;
             e
         };
-        e.seen = ctx.frame;
+        e.touch(ctx);
         Some((e.id, e.born, e.aspect, under))
     }
     /// A picture that was drawn before, if it is still there, with its aspect.
     fn at_hand(&mut self, ctx: &Context, id: ImageId) -> Option<(ImageId, f32)> {
         let e = self.images.values_mut().find(|e| e.id == id)?;
-        e.seen = ctx.frame;
+        e.touch(ctx);
         Some((e.id, e.aspect))
     }
 
@@ -2107,7 +2128,7 @@ impl Art {
                 .images
                 .iter()
                 .filter(|(_, e)| {
-                    (full || e.old)
+                    (full || e.old || now - e.last_seen >= ART_UNUSED_AFTER)
                         && ctx.frame.saturating_sub(e.seen) > 1
                         && Some(e.blur) != self.wall
                         && Some(e.blur) != self.previous
@@ -2198,6 +2219,7 @@ impl Art {
                 born,
                 loaded: ctx.time,
                 seen: ctx.frame,
+                last_seen: ctx.time,
                 aspect: w as f32 / h as f32,
                 light,
                 old: false,
@@ -2211,7 +2233,7 @@ impl Art {
         let id = art.and_then(|art| {
             urls(art).find_map(|u| {
                 self.images.get_mut(&*u).map(|e| {
-                    e.seen = ctx.frame;
+                    e.touch(ctx);
                     e.blur
                 })
             })
@@ -2314,7 +2336,7 @@ impl Art {
         let Some(entry) = self.images.get_mut(&source.url) else {
             return false;
         };
-        entry.seen = ui.ctx.frame;
+        entry.touch(ui.ctx);
         let ratio = entry.aspect.max(0.01);
         let target = (a.width() / a.height().max(1.)).max(0.01);
         let uv = if ratio > target {
@@ -2332,7 +2354,7 @@ impl Art {
         let source = art.sources.iter().filter(|s| self.images.contains_key(&s.url))
             .max_by_key(|s| s.width.or(s.height).unwrap_or(0))?;
         let entry = self.images.get_mut(&source.url)?;
-        entry.seen = ctx.frame;
+        entry.touch(ctx);
         Some(entry.blur)
     }
     pub fn color(&self, art: &ImageSet) -> Option<u32> {
@@ -2383,7 +2405,10 @@ impl Desk {
     }
     /// The colors of a cover on `layer`, in `s`, drifting slowly while it plays.
     pub fn haze_on(&mut self, ctx: &mut Context, layer: usize, s: Rect, art: &ImageSet, alpha: f32, moving: bool) {
-        let Some((id, light)) = urls(art).find_map(|u| self.art.images.get(&*u).map(|e| (e.blur, e.light))) else { return };
+        let Some((id, light)) = urls(art).find_map(|u| self.art.images.get_mut(&*u).map(|e| {
+            e.touch(ctx);
+            (e.blur, e.light)
+        })) else { return };
         let moving = moving && !ctx.theme.reduce_motion && ctx.quality != Quality::Low && ctx.input.focused;
         let clock = Id::new("haze");
         let (mut t, mut since): (f64, f64) = ctx.get(clock);
@@ -2542,7 +2567,7 @@ impl Desk {
         let lit = always_white(ui.ctx);
         let light = ui.ctx.negative();
         let mut p = ui.painter();
-        if big && shade < 0.05 && !css::mono() {
+        if big && shade < 0.05 && !css::mono() && !css::signal() && !css::tidal() {
             p.shadow(a, corner, 19., Color::black(if light { 0.16 } else { 0.38 }))
         }
         let uv = |aspect: f32| if full_uv { rect(0., 0., 1., 1.) } else { fill_uv(aspect, a) };
@@ -2892,6 +2917,43 @@ mod tests {
         art.clear(&mut ctx);
         assert_eq!(art.bytes, 0);
         assert!(art.images.is_empty() && art.wall.is_none());
+    }
+
+    #[test]
+    fn artwork_expires_unused_textures_below_the_budget_without_losing_visible_art() {
+        let (mut ctx, mut art) = (Context::new(), Art::default());
+        // Below both existing caps; before the TTL these all stayed resident.
+        let pixels = || (256, 256, vec![0; 256 * 256 * 4], 0, vec![0; 80 * 80 * 4]);
+        for n in 0..64 {
+            art.insert(&mut ctx, format!("art-{n}"), Ok(pixels()));
+        }
+        let one = 256 * 256 * 4 + 80 * 80 * 4;
+        assert_eq!(art.bytes, one * 64);
+        assert!(art.bytes < ART_BUDGET);
+        art.wall = Some(art.images["art-0"].blur);
+        art.previous = Some(art.images["art-1"].blur);
+        let visible = art.images["art-2"].id;
+        let blur_only = ImageSet {
+            sources: vec![ImageSource {
+                url: "art-3".into(),
+                width: Some(256),
+                height: Some(256),
+            }],
+        };
+        let blur = art.images["art-3"].blur;
+        ctx.frame += 4;
+        ctx.time += ART_UNUSED_AFTER - 1.;
+        art.trim(&mut ctx);
+        assert_eq!(art.images.len(), 64, "recently left pages keep their covers");
+        ctx.frame += 4;
+        ctx.time += 2.;
+        assert!(art.at_hand(&ctx, visible).is_some());
+        assert_eq!(art.blurred_in(&ctx, &blur_only), Some(blur));
+        art.trim(&mut ctx);
+        assert_eq!(art.images.len(), 4, "after leaving a page only live and pinned images remain");
+        assert_eq!(art.bytes, one * 4);
+        assert_eq!(art.images["art-2"].id, visible);
+        assert_eq!(art.images["art-3"].blur, blur);
     }
 
     #[test]

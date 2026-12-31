@@ -1,0 +1,17 @@
+/**
+ * @name Signal
+ * @author Kurozu
+ * @description Graphite with an amber playhead and featured records.
+ * @version 1.0.0
+ * @base signal
+ */
+:root {
+  --radius: 12px;
+  --button-radius: 8px;
+  --cover-radius: 6px;
+  --gap: 12px;
+  --library-width: 264px;
+  --row-height: 52px;
+  --cover-size: 160px;
+  --cover-space: 16px;
+}

@@ -1634,7 +1634,7 @@ impl Desk {
         let ru = i18n::current() == Language::Russian;
         let e = &self.extra;
         let glasses: std::collections::BTreeMap<_, _> =
-            ["liquid-glass", "spotify", "apple-music", "mono"]
+            ["liquid-glass", "spotify", "apple-music", "mono", "signal", "tidal", "aurora"]
                 .into_iter()
                 .filter_map(|k| e.glasses.get(k).map(|v| (k, v)))
                 .collect();
@@ -1807,7 +1807,7 @@ impl Desk {
             .art
             .picture(ui.ctx, &self.jobs, &song.art, 240., self.extra.artwork);
         let cover_col = self.cover_color(Some((&song.art, song.color)));
-        let blurred = self.art.blurred(&song.art);
+        let blurred = self.art.blurred_in(ui.ctx, &song.art);
         let theme_only = intensity >= 0.99 && self.extra.kuro_lyrics_bg == 3;
         if theme_only {
             let theme = css::active();

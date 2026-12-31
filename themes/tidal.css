@@ -1,0 +1,17 @@
+/**
+ * @name TIDAL
+ * @author Kurozu
+ * @description Black background, large covers and a floating player.
+ * @version 1.0.0
+ * @base tidal
+ */
+:root {
+  --radius: 16px;
+  --button-radius: 8px;
+  --cover-radius: 4px;
+  --gap: 10px;
+  --library-width: 280px;
+  --row-height: 56px;
+  --cover-size: 220px;
+  --cover-space: 20px;
+}

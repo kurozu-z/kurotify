@@ -37,7 +37,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/kurozu-z/kurotify.git
-        tag: v0.2.6
+        tag: v0.2.7
       - cargo-sources.json
       - type: file
         path: io.github.kurozu.Kurotify.desktop

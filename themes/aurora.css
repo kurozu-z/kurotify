@@ -1,0 +1,17 @@
+/**
+ * @name Aurora
+ * @author Kurozu
+ * @description Live northern lights, a panoramic cover and a quiet player.
+ * @version 1.0.0
+ * @base aurora
+ */
+:root {
+  --radius: 12px;
+  --button-radius: 8px;
+  --cover-radius: 6px;
+  --gap: 12px;
+  --library-width: 282px;
+  --row-height: 48px;
+  --cover-size: 152px;
+  --cover-space: 14px;
+}

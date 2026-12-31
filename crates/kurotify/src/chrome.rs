@@ -910,7 +910,7 @@ pub fn strip(ctx: &mut Context, maximized: bool, native: bool) -> Option<Action>
         .ctx
         .animate_bool(id.with("max"), maximized, Tuning::SNAP)
         .clamp(0., 1.);
-    surface(&mut ui, bar, 13., lit);
+    if !css::aurora() { surface(&mut ui, bar, 13., lit); }
     for (b, h, d, kind, _) in cells {
         let close = kind == Action::Close;
         let back = if close {

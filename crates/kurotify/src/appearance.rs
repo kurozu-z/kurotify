@@ -45,6 +45,9 @@ impl Setting {
 pub fn settings_of(skin: Skin) -> &'static [Setting] {
     match skin {
         Skin::Mono => mono::SETTINGS,
+        Skin::Signal => signal::SETTINGS,
+        Skin::Tidal => tidal::SETTINGS,
+        Skin::Aurora => aurora::SETTINGS,
         Skin::Glass => glass::SETTINGS,
         Skin::Spotify => spotify::SETTINGS,
         Skin::Apple => apple::SETTINGS,

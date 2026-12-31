@@ -112,6 +112,7 @@ const NV12: u32 = 7;
 const WAVES: u32 = 8;
 pub(crate) const LEANING: u32 = 9;
 pub(crate) const SOFT_IMAGE: u32 = 10;
+const AURORA_FIELD: u32 = 11;
 const ARC: u32 = 4;
 const LINE: u32 = 5;
 
@@ -549,6 +550,19 @@ impl Painter<'_> {
         s.kind = WAVES;
         s.uv = [0., 0., 1., 1.];
         s.color2 = motion;
+        self.push(s, ANY_IMAGE);
+    }
+
+    /// A procedural aurora field, computed from four evolving emitting sheets.
+    /// No image is bound; the immutable star field is a separate draw.
+    pub fn aurora_field(&mut self, rect: Rect, uv: Rect, alpha: f32, phase: f32) {
+        if self.paint.software {
+            return;
+        }
+        let mut s = self.base(rect, Color::white(alpha));
+        s.uv = [uv.min.x, uv.min.y, uv.max.x, uv.max.y];
+        s.color2 = [phase, 0., 0., 0.];
+        s.kind = AURORA_FIELD;
         self.push(s, ANY_IMAGE);
     }
 

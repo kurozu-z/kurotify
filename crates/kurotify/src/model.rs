@@ -463,9 +463,15 @@ pub enum Skin {
     Spotify,
     Apple,
     Mono,
+    Signal,
+    Tidal,
+    Aurora,
 }
 impl Skin {
-    pub const ALL: [(Self, &'static str); 4] = [(Self::Apple, "Apple Music"), (Self::Spotify, "Spotify"), (Self::Glass, "Liquid Glass"), (Self::Mono, "Kurotify Mono")];
+    pub const ALL: [(Self, &'static str); 7] = [
+        (Self::Spotify, "Spotify"), (Self::Glass, "Liquid Glass"), (Self::Mono, "Kurotify Mono"),
+        (Self::Signal, "Signal"), (Self::Tidal, "TIDAL"), (Self::Aurora, "Aurora"), (Self::Apple, "Apple Music"),
+    ];
 }
 /// How the line that is being sung lights up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -1275,6 +1281,8 @@ pub struct View {
     pub files_tab: u8,
     pub mono_shelf: bool,
     pub mono_record: usize,
+    pub signal_record: usize,
+    pub tidal_facets_in_nav: bool,
     pub pane: Pane,
     pub last_pane: Pane,
     /// The pane that was closed is gone in the next frame, without its motion.

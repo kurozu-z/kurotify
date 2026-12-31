@@ -332,6 +332,9 @@ impl Desk {
         }
         if self.v.library_narrow {
             self.v.library_open = !fold;
+        } else if css::aurora() {
+            self.extra.set_theme_setting("library", Some((!fold).into()));
+            self.save()
         } else if self.extra.compact != fold {
             self.extra.compact = fold;
             self.save()
@@ -634,7 +637,12 @@ impl Desk {
     pub fn items(&mut self, ui: &mut Ui, a: Rect, rail: bool) {
         let route = Route::library();
         let line = sub(a, 16., 4., a.width() - 32., 36.);
-        let Some(items) = self.found(rail) else {
+        let items = if css::tidal() && !rail && !self.v.library_search {
+            self.sorted(0, &route, Some(0), String::new())
+        } else {
+            self.found(rail)
+        };
+        let Some(items) = items else {
             if self.errors.contains_key(&route) {
                 if !rail {
                     text(ui, line, tr("Couldn’t load your library"), 13., Weight::Regular, MUTED);

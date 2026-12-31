@@ -27,6 +27,8 @@ impl App for Demo {
         if chrome::AS_ELSEWHERE.get() && (css::apple() || css::spotify()) {
             chrome::strip_in_line(ctx, false, false, true);
         }
+        #[cfg(windows)]
+        if css::aurora() { chrome::strip(ctx,false,false); }
         self.0.copy_debug_info(ctx, None, info);
         self.0.share(ctx, None);
     }
@@ -4838,8 +4840,13 @@ fn the_first_start_asks_for_a_version() {
         let out = PathBuf::from(std::env::var("LAB_OUT").unwrap_or("target/ui-lab/shots".into()));
         image.save(out.join(format!("sp-00-{tag}-choice.png"))).expect("a writable folder");
         let named = |role, start: &str| host.ctx.access_nodes().iter().find(|n| n.role == role && n.label.starts_with(start)).map(|n| n.rect);
-        assert!(named(Role::Heading, "How should").is_some() && named(Role::Label, "You can switch").is_some());
-        let card = named(Role::Button, "Spotify. Looks").expect("a card");
+        assert!(named(Role::Heading, tr("How should Kurotify look?")).is_some());
+        assert!(named(Role::Label, tr("You can switch at any time on the Themes page.")).is_some());
+        for (_, name) in Skin::ALL {
+            let card = named(Role::Button, &format!("{name}. ")).expect("all skins selectable");
+            assert!(host.ctx.screen.contains(card.min) && host.ctx.screen.contains(card.max), "{tag}: {name}");
+        }
+        let card = named(Role::Button, &format!("Spotify. {}", tr("Looks like the desktop app. Lightest on the GPU."))).expect("a card");
         assert!(host.ctx.screen.contains(card.min) && host.ctx.screen.contains(card.max), "{tag}: {card:?}");
         for e in [E::PointerMoved(card.center()), E::PointerDown, E::PointerUp] {
             host.step(&mut app, 1. / 60., &[e]);
@@ -7841,8 +7848,11 @@ async fn pictures_of_the_themes() {
         // A background is part of the theme here. Without one the cover is seen as always.
         css::set_backdrop(css::theme_has_bg(), false);
         let mut views = vec![(list("m_rain"), Pane::None), (Route::home(), Pane::None), (Route::item("spotify:artist:juno"), Pane::Queue), (Route::home(), Pane::Lyrics)];
-        if css::mono() {
+        if css::mono() || css::signal() || css::tidal() || css::aurora() {
             views.swap(0, 1);
+        }
+        if css::aurora() {
+            views[0] = (Route::home(), Pane::Details);
         }
         // That version has a light side too, and writes the name of the listener below its sidebar.
         let account = w.desk().pages.get(&Route::Profile).cloned();
@@ -7896,12 +7906,15 @@ async fn pictures_of_the_themes() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
 async fn update_views_in_every_theme() {
-    for skin in [Skin::Glass, Skin::Spotify, Skin::Apple] {
+    for (skin, _) in Skin::ALL {
         let tag = match skin {
             Skin::Glass => "glass",
             Skin::Spotify => "spotify",
             Skin::Apple => "apple",
             Skin::Mono => "mono",
+            Skin::Signal => "signal",
+            Skin::Tidal => "tidal",
+            Skin::Aurora => "aurora",
         };
         for (appearance, mode) in [(Appearance::Dark, "dark"), (Appearance::Light, "light")] {
             if skin != Skin::Apple && appearance == Appearance::Light {
@@ -10376,4 +10389,447 @@ async fn offline_audio_walk() {
     w.desk().v.settings_query = tr("Audio cache limit").into();
     w.go(Route::Settings).await;
     w.save("offline-storage");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn signal_screens() {
+    let mut w = Walk::playing((1500, 940)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Signal);
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().v.pane = Pane::None;
+    w.desk().player.set_volume(0.64);
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    w.wait().await;
+    assert_eq!(w.desk().extra.skin, Some(Skin::Signal));
+    w.save("signal-home");
+    save_theme_picture(&w, "signal", 1);
+    w.go(Route::item("spotify:album:water")).await;
+    w.wait().await;
+    w.save("signal-album");
+    w.go(Route::Themes).await;
+    w.wait().await;
+    w.save("signal-themes");
+    w.at(vec2(1384., 884.));
+    let before = w.desk().audio.volume;
+    w.events(&[E::Scroll(vec2(0., -56.))]);
+    w.wait().await;
+    assert!(w.desk().audio.volume < before);
+    let before = w.desk().audio.volume;
+    w.events(&[E::PointerDown]);
+    w.at(vec2(1420., 884.));
+    w.events(&[E::PointerUp]);
+    w.wait().await;
+    assert!(w.desk().audio.volume > before);
+    w.desk().extra.set_theme_setting("featured", Some(false.into()));
+    w.desk().extra.set_palette(css::ThemeColors { accent: Some(0x69bbff), ..Default::default() });
+    w.app.0.show_skin(&mut w.host.ctx, Skin::Signal);
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    assert_eq!(css::active().accent, Some(Color::hex(0x69bbff)));
+    assert_eq!(css::active().play_bg, css::active().accent);
+    w.save("signal-adjusted");
+    w.click(tr("Expand player"));
+    w.wait().await;
+    assert!(w.desk().v.expanded);
+    w.desk().expand_player();
+    w.wait().await;
+    w.desk().extra.set_theme_setting("featured", None);
+    w.desk().extra.set_palette(Default::default());
+    w.app.0.show_skin(&mut w.host.ctx, Skin::Signal);
+    w.go(Route::home()).await;
+    assert_eq!(css::active().accent, Some(signal::AMBER));
+    w.click(tr("Queue"));
+    w.wait().await;
+    assert_eq!(w.desk().v.pane, Pane::Queue);
+    w.save("signal-queue");
+    drop(w);
+    let mut w = Walk::playing(SMALL).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Signal);
+    w.desk().v.pane = Pane::None;
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    assert!(w.find(tr("Expand player")).is_some());
+    w.save("signal-small");
+}
+
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn aurora_detail_screens() {
+    let mut w=Walk::playing((1600,960)).await;
+    w.desk().extra.language=Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.desk().extra.kuro_slt_enabled=false;
+    w.desk().extra.kuro_slt_auto=false;
+    w.desk().extra.canvas=false;
+    w.desk().extra.eco=false;
+    w.desk().extra.reduce=false;
+    w.desk().extra.no_tune=true;
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Aurora);
+    w.desk().extra.set_theme_setting("motion",Some(true.into()));
+    w.desk().extra.set_theme_setting("details-backdrop",None);
+    assert_eq!(w.desk_ref().extra.theme_choice("details-backdrop"),"Northern lights");
+    w.desk().v.pane=Pane::Details;
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    w.wait().await;
+    let art=w.desk_ref().audio.now_playing.as_ref().unwrap().art.clone();
+    assert!(w.desk_ref().art.blurred(&art).is_some(),"fixture cover's cached blur");
+    // At three fixed phases the default details background is a view of the
+    // same live aurora, without a second copy of the shader or album texture.
+    let mut frames=Vec::new();
+    for (phase,name) in [(0.,"Aurora-Details-Theme-Green"),(8.,"Aurora-Details-Theme-Red"),(17.,"Aurora-Details-Theme")] {
+        let now=w.host.ctx.time;
+        w.host.ctx.set(Id::new(aurora::CLOCK),(phase,now,false));
+        w.events(&[]);
+        w.save(name);
+        if phase==0. {save_theme_picture(&w,"aurora",1);}
+        frames.push(w.host.pixels());
+    }
+    let panel_delta=|before:&[u8],after:&[u8],bounds:(usize,usize,usize,usize)| {
+        let (l,t,r,b)=bounds;
+        let mut difference=0u64;
+        for y in t..b {for x in l..r {
+            let k=(y*1600+x)*4;
+            for c in 0..3 {difference+=before[k+c].abs_diff(after[k+c]) as u64;}
+        }}
+        difference as f64/((r-l)*(b-t)*3) as f64
+    };
+    let theme_motion=panel_delta(&frames[0],&frames[1],(1312,748,1580,830))
+        + panel_delta(&frames[0],&frames[1],(1340,44,1520,60));
+    assert!(theme_motion>1.0,"the default panel must reveal the changing aurora");
+    w.adjust().await;
+    w.click(tr("Artwork"));
+    w.wait().await;
+    assert_eq!(w.desk_ref().extra.theme_choice("details-backdrop"),"Artwork");
+    w.save("Aurora-Details-Settings");
+    let mut saved: Extras=serde_json::from_str(&serde_json::to_string(&w.desk_ref().extra).unwrap()).unwrap();
+    assert_eq!(saved.theme_choice("details-backdrop"),"Artwork");
+    saved.skin=Some(Skin::Tidal);
+    assert_eq!(saved.theme_choice("details-backdrop"),"");
+    saved.skin=Some(Skin::Aurora);
+    assert_eq!(saved.theme_choice("details-backdrop"),"Artwork");
+    w.go(Route::home()).await;
+    w.desk().v.pane=Pane::Details;
+    w.wait().await;
+    let now=w.host.ctx.time;
+    w.host.ctx.set(Id::new(aurora::CLOCK),(0.0f64,now,false));
+    w.at(Vec2::ZERO);
+    w.save("Aurora-Details-Home");
+    let cold=w.host.pixels();
+    assert!(panel_delta(&frames[0],&cold,(1320,750,1573,829))>1.0,"the two selectable styles are visibly distinct");
+    w.desk().extra.canvas=true;
+    let now=w.host.ctx.time;
+    w.desk().movie.video_loaded(now,vec![cinema_test_frame()]);
+    w.frames(4);
+    assert!(w.desk_ref().has_active_canvas());
+    w.save("Aurora-Details-Canvas");
+    w.desk().extra.canvas=false;
+    w.frames(3);
+
+    w.play("ember",1,74000,true).await;
+    w.go(Route::home()).await;
+    w.desk().v.pane=Pane::Details;
+    w.wait().await;
+    let warm_art=w.desk_ref().audio.now_playing.as_ref().unwrap().art.clone();
+    assert_ne!(art.sources.first().map(|s|s.url.as_str()),warm_art.sources.first().map(|s|s.url.as_str()));
+    assert!(w.desk_ref().art.blurred(&warm_art).is_some());
+    let now=w.host.ctx.time;
+    w.host.ctx.set(Id::new(aurora::CLOCK),(0.0f64,now,false));
+    w.events(&[]);
+    w.save("Aurora-Details-Warm");
+    let warm=w.host.pixels();
+
+    // Empty margins inside the panel: no sharp album art, text, covers or controls.
+    // Background responds to album changes and the dimmest text keeps a useful contrast.
+    let luminance=|rgb:&[u8]| {
+        let lin=|c:u8| {let f=c as f64/255.; if f<=0.04045 {f/12.92} else {((f+0.055)/1.055).powf(2.4)}};
+        0.2126*lin(rgb[0])+0.7152*lin(rgb[1])+0.0722*lin(rgb[2])
+    };
+    let mut delta=0u64;
+    let mut count=0u64;
+    let mut peak=0f64;
+    for (l,t,r,b) in [(1313usize,55usize,1320usize,830usize),(1577,55,1581,830),(1320,750,1573,829)] {
+        for y in t..b { for x in l..r {
+            let k=(y*1600+x)*4;
+            for c in 0..3 {delta+=cold[k+c].abs_diff(warm[k+c]) as u64;count+=1;}
+            peak=peak.max(luminance(&cold[k..k+3])).max(luminance(&warm[k..k+3]));
+            for frame in &frames {peak=peak.max(luminance(&frame[k..k+3]));}
+        }}
+    }
+    let contrast=(luminance(&[0xaa,0xbb,0xbd])+0.05)/(peak+0.05);
+    let difference=delta as f64/count as f64;
+    eprintln!("Aurora cached details color change {difference:.2}/255; secondary text/background contrast {contrast:.2}:1");
+    assert!(difference>2.0,"the new track should produce a different backdrop");
+    assert!(contrast>4.5,"neither detail background may obscure secondary text");
+
+    // With a different track, the Aurora style must still show the same sky.
+    w.desk().extra.set_theme_setting("details-backdrop",Some("Northern lights".into()));
+    let now=w.host.ctx.time;
+    w.host.ctx.set(Id::new(aurora::CLOCK),(0.0f64,now,false));
+    w.at(Vec2::ZERO);
+    w.save("Aurora-Details-Theme-Warm");
+    let theme_warm=w.host.pixels();
+    let fixed_theme=panel_delta(&frames[0],&theme_warm,(1320,750,1573,829));
+    eprintln!("Aurora themed panel movement {theme_motion:.2}, album-independent area {fixed_theme:.2}");
+    assert!(fixed_theme<0.5,"changing songs must not recolor the themed background");
+    w.desk().extra.eco=true;
+    w.frames(3);
+    assert!(!w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)));
+    w.save("Aurora-Details-Theme-Eco");
+    w.desk().extra.eco=false;
+    w.wait().await;
+    w.desk().extra.set_theme_setting("details-backdrop",Some("Artwork".into()));
+    w.wait().await;
+
+    w.click(tr("Close panel"));w.wait().await;
+    assert_eq!(w.desk_ref().v.pane,Pane::None);
+    w.click(tr("Song details"));w.wait().await;
+    assert_eq!(w.desk_ref().v.pane,Pane::Details);
+    // Missing cover: do not try to download a replacement just for a backdrop.
+    let state=Arc::make_mut(&mut w.desk().audio);
+    let song=state.now_playing.as_mut().unwrap();
+    song.art.sources.clear();
+    song.color=None;
+    w.host.step(&mut Still(&mut w.app),1./60.,&[]);
+    w.save("Aurora-Details-NoArt");
+    drop(w);
+
+    let mut w=Walk::playing(SMALL).await;
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Aurora);
+    w.desk().v.pane=Pane::None;
+    w.at(Vec2::ZERO);w.go(Route::home()).await;
+    assert!(w.find(tr("Expand player")).is_some());
+    w.save("Aurora-Details-Compact");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn aurora_screens() {
+    let mut w=Walk::playing((1600,960)).await;
+    w.desk().extra.language=Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.desk().extra.kuro_slt_enabled=false;
+    w.desk().extra.kuro_slt_auto=false;
+    w.desk().extra.canvas=false; // album fallback; this walk neither opens live media nor a real account.
+    w.desk().extra.eco=false;
+    w.desk().extra.reduce=false;
+    w.desk().extra.no_tune=true;
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Aurora);
+    w.desk().extra.set_theme_setting("motion",Some(true.into()));
+    w.desk().v.pane=Pane::Details;
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    w.wait().await;
+    assert_eq!(w.desk_ref().extra.skin,Some(Skin::Aurora));
+    assert!(w.desk_ref().v.rail && w.find(tr("Expand library")).is_some());
+    assert!(w.find(tr("Close panel")).is_some() && w.find(tr("Seek")).is_some());
+    assert!(w.host.ctx.access_nodes().iter().any(|n| n.role == Role::Heading && n.label == tr("Recently played")));
+    assert!(w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)), "the procedural field is not ready");
+    let now=w.host.ctx.time;
+    w.host.ctx.set(Id::new(aurora::CLOCK),(0.0f64,now,false));
+    w.events(&[]);
+    w.save("Aurora-Home");
+    save_theme_picture(&w,"aurora",1);
+
+    // These are actual native WGPU frames at simulated wall-clock times. No desktop recording,
+    // account, external audio, or animation composited over the screenshot.
+    let before=w.host.pixels();
+    let mut video=std::env::var_os("KUROTIFY_AURORA_FFMPEG").map(|encoder| {
+        let size=format!("{}x{}",w.size.0,w.size.1);
+        std::process::Command::new(encoder)
+            .args(["-y","-hide_banner","-loglevel","error","-f","rawvideo","-pixel_format","rgba","-video_size",&size,"-framerate","24","-i","pipe:0","-an","-map_metadata","-1","-c:v","libx264","-preset","fast","-crf","19","-pix_fmt","yuv420p","-movflags","+faststart"])
+            .arg(w.out.join("Aurora-LiveField.mp4"))
+            .stdin(std::process::Stdio::piped())
+            .spawn().expect("local FFmpeg for silent native preview")
+    });
+    let mut pipe=video.as_mut().map(|child|child.stdin.take().expect("video frame pipe"));
+    let capture=video.is_none() && std::env::var_os("KUROTIFY_AURORA_MOTION_PREVIEW").is_some();
+    let mut gif=capture.then(|| {
+        let path=w.out.join("Aurora-Motion.gif");
+        let file=std::fs::File::create(path).expect("preview output");
+        let mut encoder=image::codecs::gif::GifEncoder::new_with_speed(file,18);
+        encoder.set_repeat(image::codecs::gif::Repeat::Infinite).unwrap();
+        encoder
+    });
+    // Twenty seconds includes the emerald outbreak, the crimson phase, and mixed sheets.
+    let count=if video.is_some() {480} else if capture {121} else {61};
+    let dt=if video.is_some() {1./24.} else if capture {1./6.} else {1./3.};
+    let sample=[0usize,(8.0/dt) as usize,(17.0/dt) as usize];
+    let mut colors=[(0u64,0u64);3];
+    let mut gpu=Vec::new();
+    let energy=|pixels:&[u8]| {
+        let (mut red,mut green)=(0u64,0u64);
+        // Every exposed sky band, including the green light on the left margin.
+        // No featured landscape, cover-art pixels, now-playing art or solid transport.
+        for (l,t,r,b) in [(90usize,0usize,1300usize,100usize),(0,100,90,852),(90,368,1300,470),(90,571,1300,637),(90,800,1300,852)] {
+            for y in t..b { for x in l..r {
+                let k=(y*1600+x)*4;
+                let (r,g,b)=(pixels[k],pixels[k+1],pixels[k+2]);
+                red+=r.saturating_sub(g.max(b)).saturating_sub(5) as u64;
+                green+=g.saturating_sub(r.max(b)).saturating_sub(5) as u64;
+            }}
+        }
+        (red,green)
+    };
+    for i in 0..count {
+        if i>0 {
+            w.host.step(&mut w.app,dt,&[]);
+        }
+        if let Some(ms)=w.host.info.gpu.gpu_ms_last { gpu.push(ms); }
+        if let Some(j)=sample.iter().position(|n|*n==i) {
+            colors[j]=energy(&w.host.pixels());
+            w.save(["Aurora-Phase-Green","Aurora-Phase-Red","Aurora-Phase-Mixed"][j]);
+        }
+        if let Some(writer)=&mut pipe {
+            std::io::Write::write_all(writer,&w.host.pixels()).expect("encode native RGBA frame");
+        }
+        if let Some(encoder)=&mut gif {
+            let pixels=w.host.pixels();
+            let frame=image::RgbaImage::from_raw(w.size.0,w.size.1,pixels).expect("native screenshot");
+            let scaled=image::imageops::resize(&frame,800,480,image::imageops::FilterType::Triangle);
+            encoder.encode_frame(image::Frame::from_parts(scaled,0,0,image::Delay::from_numer_denom_ms(1000,6))).unwrap();
+        }
+        if i == count/2 { w.save("Aurora-Motion-Middle"); }
+    }
+    drop(gif);
+    drop(pipe);
+    if let Some(mut child)=video {
+        assert!(child.wait().expect("video exit status").success(),"native MP4 export failed");
+    }
+    w.save("Aurora-Motion-End");
+    let after=w.host.pixels();
+    let delta=|region: (usize,usize,usize,usize)| {
+        let (l,t,r,b)=region;
+        let mut sum=0u64;
+        for y in t..b {
+            for x in l..r {
+                let k=(y*w.size.0 as usize+x)*4;
+                for c in 0..3 {sum+=before[k+c].abs_diff(after[k+c]) as u64;}
+            }
+        }
+        sum as f64/((r-l)*(b-t)*3) as f64
+    };
+    let sky_delta=delta((510,368,1260,470));
+    let banner_delta=delta((540,135,1240,350));
+    let player_delta=delta((500,875,1080,946));
+    eprintln!("Aurora native motion: mean exposed sky delta {sky_delta:.2}, fixed banner {banner_delta:.2}, fixed player {player_delta:.2}");
+    eprintln!("Aurora independent red/green chroma energy at 0s, 8s, 17s: {colors:?}");
+    if !gpu.is_empty() {
+        eprintln!("Aurora native GPU frame time: mean {:.2}ms, max {:.2}ms",
+            gpu.iter().sum::<f32>()/gpu.len() as f32, gpu.iter().copied().fold(0.0f32,f32::max));
+    }
+    assert!(colors[0].1 > colors[0].0.saturating_mul(2),"start should be clearly emerald-dominant");
+    assert!(colors[1].0 > colors[1].1.saturating_mul(2),"the second phase should be clearly crimson-dominant");
+    assert!(colors[2].0 > colors[2].1/4 && colors[2].1 > colors[2].0/4 && colors[2].0 > 20000 && colors[2].1 > 20000,
+        "the third phase must contain substantial amounts of both gases");
+    assert!(sky_delta>1.0,"the exposed light curtain should visibly change shape and brightness");
+    assert!(banner_delta<0.4,"the original featured panorama must remain stationary");
+    assert!(player_delta<0.4,"the controls must remain stationary");
+    w.events(&[E::Focus(false)]);
+    let (stopped,_,_):(f64,f64,bool)=w.host.ctx.get(Id::new(aurora::CLOCK));
+    w.host.step(&mut w.app,0.25,&[]);
+    let (still,_,_):(f64,f64,bool)=w.host.ctx.get(Id::new(aurora::CLOCK));
+    assert_eq!(stopped,still,"an unfocused window must not advance the lights");
+    w.events(&[E::Focus(true)]);
+    w.desk().extra.set_theme_setting("motion",Some(false.into()));
+    w.wait().await;
+    assert!(!w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)));
+    w.save("Aurora-Static");
+    w.desk().extra.set_theme_setting("motion",Some(true.into()));
+    w.desk().extra.eco=true;
+    w.frames(3);
+    assert!(!w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)));
+    w.desk().extra.eco=false;
+    w.desk().extra.reduce=true;
+    w.frames(3);
+    assert!(!w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)));
+    w.desk().extra.reduce=false;
+    w.wait().await;
+    assert!(w.host.ctx.get::<bool>(Id::new(aurora::SCENE_STATE)));
+    w.desk().extra.canvas=true;
+    let now=w.host.ctx.time;
+    w.desk().movie.video_loaded(now,vec![cinema_test_frame()]);
+    w.frames(4);
+    assert!(w.desk_ref().has_active_canvas());
+    w.save("Aurora-Canvas");
+    w.desk().extra.canvas=false;
+    w.frames(3);
+    w.click(tr("Close panel")); w.wait().await;
+    assert_eq!(w.desk_ref().v.pane,Pane::None);
+    w.click(tr("Expand library")); w.wait().await;
+    assert!(!w.desk_ref().v.rail);
+    assert!(w.find(tr("Home")).is_some() && w.find(tr("Collapse library")).is_some());
+    w.save("Aurora-Library");
+    w.click(tr("Collapse library")); w.wait().await;
+    assert!(w.desk_ref().v.rail && w.find(tr("Expand library")).is_some());
+    w.go(Route::Themes).await;
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Tidal); w.wait().await;
+    assert_eq!(w.desk_ref().extra.skin,Some(Skin::Tidal));
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Signal); w.wait().await;
+    assert_eq!(w.desk_ref().extra.skin,Some(Skin::Signal));
+    drop(w);
+    let mut w=Walk::playing(SMALL).await;
+    w.app.0.set_skin(&mut w.host.ctx,Skin::Aurora);
+    w.desk().v.pane=Pane::None;
+    w.at(Vec2::ZERO); w.go(Route::home()).await;
+    assert!(w.find(tr("Expand player")).is_some());
+    w.save("Aurora-Compact");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs KUROTIFY_FIXTURE and a GPU"]
+async fn tidal_screens() {
+    let mut w = Walk::playing((1640, 1024)).await;
+    w.desk().extra.language = Some(i18n::Language::Russian);
+    i18n::set(i18n::Language::Russian);
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Tidal);
+    w.desk().extra.kuro_slt_enabled = false;
+    w.desk().extra.kuro_slt_auto = false;
+    w.desk().v.pane = Pane::None;
+    w.at(Vec2::ZERO);
+    w.go(Route::home()).await;
+    w.wait().await;
+    assert_eq!(w.desk().extra.skin, Some(Skin::Tidal));
+    w.save("tidal-home");
+    save_theme_picture(&w, "tidal", 1);
+    w.click(tr("Streaming quality"));
+    w.wait().await;
+    assert_eq!(w.desk().route, Route::Settings);
+    assert!(w.desk().v.kuro_modal.is_none());
+    assert_eq!(w.desk().v.settings_query, tr("Streaming quality"));
+    w.save("tidal-quality");
+    w.desk().v.settings_query.clear();
+    w.go(Route::item("spotify:album:water")).await;
+    w.wait().await;
+    w.save("tidal-album");
+    w.click(tr("Queue"));
+    w.wait().await;
+    assert_eq!(w.desk().v.pane, Pane::Queue);
+    w.save("tidal-queue");
+    w.desk().v.pane = Pane::None;
+    w.at(Vec2::ZERO);
+    w.go(Route::Themes).await;
+    w.wait().await;
+    w.save("tidal-themes");
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Signal);
+    w.wait().await;
+    assert_eq!(w.desk().extra.skin, Some(Skin::Signal));
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Tidal);
+    w.wait().await;
+    assert_eq!(w.desk().extra.skin, Some(Skin::Tidal));
+    drop(w);
+    let mut w = Walk::playing(SMALL).await;
+    w.app.0.set_skin(&mut w.host.ctx, Skin::Tidal);
+    w.desk().v.pane = Pane::None;
+    w.go(Route::home()).await;
+    w.save("tidal-small");
+    w.click(tr("Expand player"));
+    w.wait().await;
+    assert!(w.desk().v.expanded);
 }
