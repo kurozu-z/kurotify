@@ -178,7 +178,7 @@ async function updateDownloads() {
     const { tag_name: tag, assets } = await response.json();
     if (!/^v\d+\.\d+\.\d+$/.test(tag)) return;
     const links = [...document.querySelectorAll('.platforms a')];
-    const names = links.map(link => link.href.split('/').pop().replace('0.2.2', tag.slice(1)));
+    const names = links.map(link => link.href.split('/').pop().replace(/\d+\.\d+\.\d+/, tag.slice(1)));
     const available = new Set(assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
     const releases = 'https://github.com/kurozu-z/kurotify/releases/';
     const selected = links.find(link => link.href === $('#primary').href);

@@ -241,9 +241,15 @@ jobs:
               --title "Kurotify ${VERSION}" --notes-file RELEASE_NOTES.md "${FLAGS[@]}"
             gh release upload "$TAG" release-final/* --clobber --repo "$GITHUB_REPOSITORY"
           else
+            # Tag pushes already identify the exact commit, even when main has moved.
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              TARGET=(--verify-tag)
+            else
+              TARGET=(--target "$GITHUB_SHA")
+            fi
             gh release create "$TAG" release-final/* \
               --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
+              "${TARGET[@]}" \
               --title "Kurotify ${VERSION}" \
               --notes-file RELEASE_NOTES.md \
               "${FLAGS[@]}"
