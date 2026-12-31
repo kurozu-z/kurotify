@@ -105,10 +105,10 @@ Kurotify — быстрый нативный клиент Spotify на Rust с �
       <br>
       <img src="docs/downloads/macos.svg" width="56" alt="macOS"><br>
       <strong>macOS</strong><br>
-      <sub>Apple Silicon и Intel · 12+ · v0.2.3</sub><br><br>
-      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.3/Kurotify-0.2.3-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Kurotify для macOS (Universal DMG)"></a>
+      <sub>Apple Silicon и Intel · 12+ · v0.2.4</sub><br><br>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/Kurotify-0.2.4-macos-universal.dmg"><img src="docs/downloads/download.svg" width="154" alt="Скачать Kurotify для macOS (Universal DMG)"></a>
       <br><br>
-      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.3/Kurotify-0.2.3-macos-universal.zip"><b>Universal .zip</b></a> · <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
+      <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/Kurotify-0.2.4-macos-universal.zip"><b>Universal .zip</b></a> · <a href="MACOS.md#running-on-a-mac">Первый запуск</a>
     </td>
     <td align="center" valign="top" width="36%">
       <br>
@@ -126,7 +126,7 @@ Kurotify — быстрый нативный клиент Spotify на Rust с �
 <p align="center">
   <a href="https://github.com/kurozu-z/kurotify/releases/tag/v0.2.4"><strong>Kurotify 0.2.4</strong></a>
   &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/Kurotify-0.2.4-windows-x86_64.exe">Портативная версия для Windows</a>
-  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.3/Kurotify-0.2.3-macos-universal.zip">ZIP для macOS</a>
+  &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/Kurotify-0.2.4-macos-universal.zip">ZIP для macOS</a>
   &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/kurotify-0.2.4-linux-x86_64.tar.gz">tar.gz для Linux</a>
   &nbsp;·&nbsp; <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.4/SHA256SUMS.txt">Контрольные суммы SHA-256</a>
 </p>
