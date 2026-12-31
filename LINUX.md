@@ -195,9 +195,9 @@ built by the GitHub release workflow, so no extra CI secret is required.
 
 ### Release automation and secrets
 
-`.github/workflows/release.yml` keeps the existing Windows, macOS, Linux,
-release, and README-refresh jobs unchanged in behavior. On a version tag push
-or manual `workflow_dispatch` it additionally:
+`.github/workflows/release.yml` can publish Windows and Linux while
+macOS is still queued. The Mac packages and their checksums can follow on
+the same tag. On a version tag push or manual dispatch the workflow also
 
 - builds `Kurotify-<version>-x86_64.flatpak` (best effort; failure does not block
   the main release) and attaches it to the release;

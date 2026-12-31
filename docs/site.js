@@ -179,13 +179,29 @@ async function updateDownloads() {
     if (!/^v\d+\.\d+\.\d+$/.test(tag)) return;
     const links = [...document.querySelectorAll('.platforms a')];
     const names = links.map(link => link.href.split('/').pop().replace('0.2.2', tag.slice(1)));
-    if (!names.every(name => assets.some(asset => asset.name === name))) return;
+    const available = new Set(assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
     const releases = 'https://github.com/kurozu-z/kurotify/releases/';
     const selected = links.find(link => link.href === $('#primary').href);
-    links.forEach((link, j) => { link.href = releases + 'download/' + tag + '/' + names[j]; });
+    links.forEach((link, j) => {
+      if (available.has(names[j])) link.href = releases + 'download/' + tag + '/' + names[j];
+    });
     if (selected) $('#primary').href = selected.href;
     $('.release').href = releases + 'tag/' + tag;
     $('.release b').textContent = tag;
+    // While the Mac runner is pending, offer the most recent complete universal pair.
+    const mac = links.filter(link => ['mac', 'zip'].includes(link.id));
+    if (mac.every(link => link.href.includes('/download/' + tag + '/'))) return;
+    const history = await fetch('https://api.github.com/repos/kurozu-z/kurotify/releases', { referrerPolicy:'no-referrer' });
+    if (!history.ok) return;
+    for (const release of await history.json()) {
+      if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)) continue;
+      const files = ['dmg','zip'].map(ext => 'Kurotify-' + release.tag_name.slice(1) + '-macos-universal.' + ext);
+      if (!files.every(file => release.assets.some(asset => asset.name === file && asset.state === 'uploaded'))) continue;
+      mac.forEach((link, i) => { link.href = releases + 'download/' + release.tag_name + '/' + files[i]; });
+      if (mac.includes(selected)) $('#primary').href = selected.href;
+      mac[0].closest('.platforms > div').querySelector('small').append(' · ' + release.tag_name);
+      break;
+    }
   } catch { /* Keep the bundled release. */ }
 }
 const previewMotion = location.protocol === 'file:' && document.documentElement.hasAttribute('data-motion-preview');

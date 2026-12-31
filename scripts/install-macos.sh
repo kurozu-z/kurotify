@@ -17,9 +17,13 @@ main() {
     latest=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$repo/releases/latest")
     version=${latest##*/v}
     name=Kurotify-$version-macos-universal.zip
+    curl -fsSL -o "$temp/SHA256SUMS.txt" "$repo/releases/download/v$version/SHA256SUMS.txt"
+    if ! grep -Fq " $name" "$temp/SHA256SUMS.txt"; then
+        echo "Kurotify $version for macOS is not available yet. See $repo/releases for earlier builds." >&2
+        exit 1
+    fi
     echo "Downloading Kurotify $version"
     curl -fL --progress-bar -o "$temp/$name" "$repo/releases/download/v$version/$name"
-    curl -fsSL -o "$temp/SHA256SUMS.txt" "$repo/releases/download/v$version/SHA256SUMS.txt"
     (cd "$temp" && grep -F " $name" SHA256SUMS.txt | shasum -a 256 -c - >/dev/null) || { echo "The download is damaged. Please try again."; exit 1; }
     ditto -x -k "$temp/$name" "$temp/app"
 

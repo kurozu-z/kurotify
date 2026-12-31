@@ -1,13 +1,17 @@
 # Kurotify for macOS
 
-Download the universal DMG or ZIP from [Releases](https://github.com/kurozu-z/kurotify/releases/latest).
+Download the most recent universal DMG or ZIP from [Releases](https://github.com/kurozu-z/kurotify/releases).
 Both support Apple Silicon and Intel Macs running macOS 12 or later.
 
 ## Building with GitHub Actions
 
 The **Release** workflow (`.github/workflows/release.yml`) builds both Mac
 architectures, combines them with `lipo`, and publishes the DMG and ZIP
-alongside the Windows and Linux packages and `SHA256SUMS.txt`.
+in the same release as Windows and Linux. If the Mac runner is busy, those
+packages can ship first. The README shows the last available Mac version.
+If the Mac runner times out, re-run the cancelled `macos` job in the original
+tag’s Release run. The `publish-macos` job attaches the DMG and ZIP and updates
+`SHA256SUMS.txt` for that tag. No new tag or version bump is needed.
 
 Maintainers: commit the new version in `Cargo.toml` and `Cargo.lock` along
 with `RELEASE_NOTES.md`. To publish a new version, run this from the

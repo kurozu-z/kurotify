@@ -176,9 +176,12 @@ jobs:
             dist/macos/Kurotify-*.dmg
             dist/macos/Kurotify-*.zip
 
+  # The macOS runner can be queued long after the other platforms finish.
   release:
-    needs: [version, windows, linux, macos, packages]
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.publish_release) && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' }}
+    outputs:
+      has_mac: ${{ steps.collect.outputs.has_mac }}
+    needs: [version, windows, linux, packages]
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.publish_release) && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -188,6 +191,9 @@ jobs:
         with:
           path: release-assets
       - name: Collect assets and checksums
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${{ needs.version.outputs.version }}"
           TAG="${{ needs.version.outputs.tag }}"
@@ -199,8 +205,17 @@ jobs:
           cp release-assets/linux/*.AppImage release-final/
           cp release-assets/linux/*.tar.gz release-final/
           cp release-assets/linux/Kurotify-*-linux-x86_64 release-final/
-          cp release-assets/macos/*.dmg release-final/
-          cp release-assets/macos/*.zip release-final/
+          # Bundle the pair immediately if already uploaded. On a full rerun,
+          # preserve previously published Mac assets in the checksum manifest.
+          MAC="Kurotify-$VERSION-macos-universal"
+          if [[ -f release-assets/macos/$MAC.dmg && -f release-assets/macos/$MAC.zip ]]; then
+            cp release-assets/macos/"$MAC".{dmg,zip} release-final/
+            echo "has_mac=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fx "$MAC.zip"; then
+            gh release download "$TAG" -p "$MAC.zip" -p "$MAC.dmg" -D release-final
+            test -s "release-final/$MAC.dmg"
+            test -s "release-final/$MAC.zip"
+          fi
           shopt -s nullglob
           for f in release-assets/flatpak/*.flatpak release-assets/snap/*.snap; do
             cp "$f" release-final/
@@ -214,6 +229,9 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
+          if ! compgen -G 'release-final/*-macos-universal.zip' >/dev/null; then
+            printf '\nmacOS packages and their checksums are published separately on this page once the Mac build completes.\n' >> RELEASE_NOTES.md
+          fi
           FLAGS=()
           if [ "$PRERELEASE" = "true" ]; then
             FLAGS=(--prerelease --latest=false)
@@ -238,15 +256,46 @@ jobs:
         if: ${{ needs.version.outputs.prerelease != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
+        run: bash scripts/refresh-release-links.sh
+
+  publish-macos:
+    needs: [version, release, macos]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.macos.result == 'success' && needs.release.outputs.has_mac != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: mac
+      - name: Attach universal binaries to the same tag and extend its checksums
+        working-directory: mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          gh release view --json tagName,assets | python3 scripts/update-downloads.py
-          if ! git diff --quiet -- README.md README_RU.md; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "docs: refresh release downloads" -- README.md README_RU.md
-            # The release is out by now, whether or not this gets past the rules of the branch.
-            git push origin HEAD || echo "::warning::The README links have to be changed in a pull request"
-          fi
+          base="Kurotify-${TAG#v}-macos-universal"
+          test -s "$base.dmg"
+          test -s "$base.zip"
+          gh release download "$TAG" -p SHA256SUMS.txt
+          # A retry must not leave duplicate lines or replace other platforms' checksums.
+          awk -v base="$base" '$2 != base ".zip" && $2 != base ".dmg"' SHA256SUMS.txt > previous
+          test -s previous
+          sha256sum "$base.dmg" "$base.zip" > additions
+          cat previous additions > SHA256SUMS.txt
+          gh release upload "$TAG" "$base.dmg" "$base.zip" --clobber
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
+      - uses: actions/checkout@v4
+        if: ${{ needs.version.outputs.prerelease != 'true' }}
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Point README downloads at the latest published release
+        if: ${{ needs.version.outputs.prerelease != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/refresh-release-links.sh
 
   snap-store:
     needs: [version, release]

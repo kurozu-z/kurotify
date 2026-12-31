@@ -21,7 +21,17 @@ def refresh(readme, release, labels=("Setup", "Portable EXE")):
     end = readme.index("<!-- downloads:end -->", start)
     block = readme[start:end]
     previous = re.search(r"/releases/tag/v(\d+\.\d+\.\d+)", block).group(1)
+    # The previous Mac pair may be older than the previous Windows/Linux build.
+    mac_link = r"/releases/download/v[\d.]+/Kurotify-[\d.]+-macos-universal\.(dmg|zip)"
+    mac = re.search(r"/releases/download/v([\d.]+)/Kurotify-[\d.]+-macos-universal\.dmg", block)
+    if not mac:
+        raise ValueError("Missing macOS download block")
+    mac_ready = all(f"Kurotify-{version}-macos-universal.{ext}" in assets for ext in ("dmg", "zip"))
+    mac_version = version if mac_ready else mac.group(1)
     block = block.replace(previous, version)
+    block = re.sub(mac_link, rf"/releases/download/v{mac_version}/Kurotify-{mac_version}-macos-universal.\1", block)
+    block = re.sub(r"(<sub>Apple Silicon[^<]*?)(?: · v[\d.]+)?</sub>",
+                   rf"\1 · v{mac_version}</sub>", block)
 
     # The first Windows link is the main button. Keep the portable link below it.
     base = f"Kurotify-{version}-windows-x86_64"
@@ -38,6 +48,8 @@ def refresh(readme, release, labels=("Setup", "Portable EXE")):
 
     files = re.findall(r'/releases/download/v[\d.]+/([^\s"]+)', block)
     missing = set(files) - assets
+    if not mac_ready and mac_version != version:
+        missing -= {f"Kurotify-{mac_version}-macos-universal.{ext}" for ext in ("zip", "dmg")}
     if missing or len(set(files)) < 9 or primary not in files:
         raise ValueError(f"Check README download links; missing assets: {sorted(missing)}")
     return readme[:start] + block + readme[end:]
