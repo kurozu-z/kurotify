@@ -1451,7 +1451,7 @@ pub(super) fn update_secondary(ui: &mut Ui, slot: Rect, label: &str) -> bool {
 fn highlights() -> impl Iterator<Item = &'static str> {
     include_str!("../../../RELEASE_NOTES.md")
         .lines()
-        .skip_while(|line| *line != "## What’s new")
+        .skip_while(|line| !matches!(*line, "## What’s new" | "## What's new"))
         .skip(1)
         .take_while(|line| !line.starts_with('#'))
         .filter_map(|line| line.strip_prefix("- "))
