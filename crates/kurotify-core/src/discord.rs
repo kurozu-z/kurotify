@@ -26,6 +26,8 @@ pub struct DiscordActivity {
     album: Option<String>,
     cover: Option<String>,
     link: Option<String>,
+    button_url: Option<String>,
+    button_label: Option<String>,
 }
 
 impl DiscordActivity {
@@ -41,6 +43,15 @@ impl DiscordActivity {
             ),
             ..Self::default()
         }
+    }
+
+    /// Sets a custom label for the Spotify action button (e.g. "Найти в Spotify" / "Listen on Spotify").
+    pub fn with_button_label(mut self, label: impl Into<String>) -> Self {
+        let label = label.into();
+        if !label.trim().is_empty() {
+            self.button_label = Some(label);
+        }
+        self
     }
 
     /// Builds an activity for a track/position; the timer is adjusted by the
@@ -70,6 +81,9 @@ impl DiscordActivity {
             .as_ref()
             .map(|a| a.name.trim().to_owned())
             .filter(|s| !s.is_empty());
+        let button_url = link
+            .clone()
+            .or_else(|| spotify_search_link(&track.title, &track.artist_names));
         Self {
             details: track.title.clone(),
             state: track.artist_names.trim().to_owned(),
@@ -78,6 +92,8 @@ impl DiscordActivity {
             album,
             cover,
             link,
+            button_url,
+            button_label: None,
         }
     }
 }
@@ -93,6 +109,34 @@ fn public_link(uri: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+/// Builds a safe `https://open.spotify.com/search/...` URL for tracks without a Spotify URI
+/// (e.g. local audio files) so the "Find on Spotify" button still works.
+fn spotify_search_link(title: &str, artist: &str) -> Option<String> {
+    let title = title.trim();
+    let artist = artist.trim();
+    if title.is_empty() {
+        return None;
+    }
+    let query = if artist.is_empty() {
+        title.to_owned()
+    } else {
+        format!("{artist} {title}")
+    };
+    let mut encoded = String::from("https://open.spotify.com/search/");
+    for byte in query.as_bytes() {
+        if encoded.len() >= 240 {
+            break;
+        }
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            encoded.push(*byte as char);
+        } else {
+            use std::fmt::Write;
+            let _ = write!(&mut encoded, "%{byte:02X}");
+        }
+    }
+    Some(encoded)
 }
 
 #[derive(Clone)]
@@ -117,7 +161,7 @@ impl DiscordPresence {
 
 /// Public application registered for Kurotify's desktop Rich Presence.
 pub const DEFAULT_CLIENT_ID: &str = "1587763729053782019";
-const GITHUB_URL: &str = "https://github.com/kurozu-z";
+const DEFAULT_BUTTON_LABEL: &str = "Listen on Spotify";
 const KUROTIFY_LOGO: &str =
     "https://raw.githubusercontent.com/kurozu-z/kurotify/main/assets/kurotify_logo_512.png";
 
@@ -218,10 +262,21 @@ fn activity_json(activity: &DiscordActivity, asset: Option<&str>) -> Value {
             assets["large_url"] = json!(url);
         }
     }
-    obj.insert(
-        "buttons".into(),
-        json!([{ "label": "Kurotify · GitHub", "url": GITHUB_URL }]),
-    );
+    if let Some(url) = activity.button_url.as_deref().or(activity.link.as_deref()) {
+        let label: String = activity
+            .button_label
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(DEFAULT_BUTTON_LABEL)
+            .chars()
+            .take(32)
+            .collect();
+        obj.insert(
+            "buttons".into(),
+            json!([{ "label": label, "url": url }]),
+        );
+    }
     obj.insert("assets".into(), assets);
     Value::Object(obj)
 }
@@ -894,7 +949,15 @@ mod tests {
         assert_eq!(json["assets"]["large_text"], "Test album");
         assert_eq!(
             json["buttons"],
-            json!([{"label": "Kurotify · GitHub", "url": "https://github.com/kurozu-z"}])
+            json!([{"label": "Listen on Spotify", "url": "https://open.spotify.com/track/0123456789abcdefghijkL"}])
+        );
+        let ru_json = activity_json(
+            &DiscordActivity::for_track(&track, 25_000, 180_000).with_button_label("Найти в Spotify"),
+            None,
+        );
+        assert_eq!(
+            ru_json["buttons"],
+            json!([{"label": "Найти в Spotify", "url": "https://open.spotify.com/track/0123456789abcdefghijkL"}])
         );
         assert_eq!(
             json["details_url"],
@@ -913,7 +976,10 @@ mod tests {
             ..track
         };
         let local = activity_json(&DiscordActivity::for_track(&local, 0, 0), None);
-        assert_eq!(local["buttons"], json["buttons"]);
+        assert_eq!(
+            local["buttons"],
+            json!([{"label": "Listen on Spotify", "url": "https://open.spotify.com/search/Artist%20Test%20track"}])
+        );
         assert!(local.get("details_url").is_none());
         assert!(local["assets"].get("large_url").is_none());
         assert_eq!(local["assets"]["large_image"], KUROTIFY_LOGO);
@@ -941,9 +1007,9 @@ mod tests {
         let start = data["timestamps"]["start"].as_u64().unwrap();
         let end = data["timestamps"]["end"].as_u64().unwrap();
         assert!(matches!(end - start, 60 | 60_000));
-        assert_eq!(data["buttons"], json!(["GitHub"]));
+        assert_eq!(data["buttons"], json!([DEFAULT_BUTTON_LABEL]));
         if let Some(urls) = data["metadata"].get("button_urls") {
-            assert_eq!(urls, &json!([GITHUB_URL]));
+            assert_eq!(urls, &json!(["https://open.spotify.com/"]));
         }
     }
 

@@ -153,6 +153,57 @@ impl SltProvider {
         }
     }
 
+    /// Curated `(model_id, display_label)` options shown in the model dropdown for AI providers.
+    pub fn model_presets(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Self::Gemini => &[
+                ("gemini-3.5-flash-lite", "Gemini 3.5 Flash Lite (500/day)"),
+                ("gemini-3.1-flash-lite", "Gemini 3.1 Flash Lite (500/day)"),
+                ("gemini-2.5-flash-lite", "Gemini 2.5 Flash Lite"),
+                ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+                ("gemini-3-flash", "Gemini 3 Flash"),
+                ("gemini-3.6-flash", "Gemini 3.6 Flash"),
+                ("gemini-3.8-flash", "Gemini 3.8 Flash"),
+                ("gemma-4-31b-it", "Gemma 4 31B (14.4K/day)"),
+                ("gemma-4-26b-it", "Gemma 4 26B (14.4K/day)"),
+            ],
+            Self::OpenAi => &[
+                ("gpt-4o-mini", "GPT-4o mini (Recommended)"),
+                ("gpt-4.1-mini", "GPT-4.1 mini"),
+                ("gpt-4.1-nano", "GPT-4.1 nano (Fastest)"),
+                ("gpt-5-mini", "GPT-5 mini"),
+                ("gpt-4o", "GPT-4o"),
+            ],
+            Self::OpenRouter => &[
+                ("openrouter/free", "OpenRouter Free (Auto)"),
+                ("google/gemini-2.5-flash", "Gemini 2.5 Flash"),
+                ("deepseek/deepseek-chat-v3-0324:free", "DeepSeek V3 (Free)"),
+                ("meta-llama/llama-3.3-70b-instruct:free", "Llama 3.3 70B (Free)"),
+                ("qwen/qwen-2.5-72b-instruct:free", "Qwen 2.5 72B (Free)"),
+                ("openai/gpt-4o-mini", "GPT-4o mini"),
+                ("anthropic/claude-3.5-haiku", "Claude 3.5 Haiku"),
+            ],
+            Self::CustomOpenAi => &[
+                ("deepseek-chat", "DeepSeek V3 (deepseek-chat)"),
+                ("deepseek-reasoner", "DeepSeek R1 (deepseek-reasoner)"),
+                ("llama-3.3-70b-versatile", "Groq · Llama 3.3 70B"),
+                ("llama-3.1-8b-instant", "Groq · Llama 3.1 8B Instant"),
+                ("qwen/qwen3-32b", "Groq · Qwen 3 32B"),
+                ("grok-3-mini", "xAI · Grok 3 Mini"),
+            ],
+            Self::Ollama => &[
+                ("qwen2.5:7b", "Qwen 2.5 7B (Recommended)"),
+                ("qwen2.5:14b", "Qwen 2.5 14B"),
+                ("qwen3:8b", "Qwen 3 8B"),
+                ("gemma3:12b", "Gemma 3 12B"),
+                ("gemma3:4b", "Gemma 3 4B (Fast)"),
+                ("llama3.2:3b", "Llama 3.2 3B"),
+                ("mistral:7b", "Mistral 7B"),
+            ],
+            _ => &[],
+        }
+    }
+
     pub fn default_url(self) -> &'static str {
         match self {
             Self::CustomOpenAi => "https://api.deepseek.com/v1/chat/completions",
@@ -712,9 +763,6 @@ async fn translate_gemini_chunk(
         return Err("Gemini API key is missing".into());
     }
     let model = cfg.effective_model();
-    let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    );
     let (system, user) = build_llm_prompt(target_lang, items);
     let is_gemma = model.to_ascii_lowercase().starts_with("gemma");
     let body = if is_gemma {
@@ -732,13 +780,24 @@ async fn translate_gemini_chunk(
             }
         })
     };
-    let resp = http
-        .post(&url)
-        .query(&[("key", key)])
-        .json(&body)
-        .send()
+    let send_req = |model_name: &str| {
+        let url = format!(
+            "https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        );
+        http.post(url).query(&[("key", key)]).json(&body).send()
+    };
+    let mut resp = send_req(&model)
         .await
         .map_err(|e| format!("Gemini network error: {e}"))?;
+    // Some newer Google AI Studio models are exposed under a `-preview` suffix.
+    if resp.status().as_u16() == 404 && !model.ends_with("-preview") {
+        let preview = format!("{model}-preview");
+        if let Ok(r2) = send_req(&preview).await {
+            if r2.status().is_success() {
+                resp = r2;
+            }
+        }
+    }
     let status = resp.status();
     if !status.is_success() {
         let msg = resp.text().await.unwrap_or_default();

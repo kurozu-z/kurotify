@@ -796,9 +796,19 @@ struct Transfer {
     rx: Receiver<Result<StagedUpdate, String>>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TopPill {
+    Downloading { version: String, pct: u8 },
+    Ready { version: String },
+    Available { version: String },
+}
+
 pub struct Updater {
     check_rx: Option<Receiver<Result<Option<UpdateRelease>, String>>>,
     manual: bool,
+    silent: bool,
+    modal_open: bool,
+    last_check: Option<Instant>,
     offer: Option<UpdateRelease>,
     transfer: Option<Transfer>,
     ready: Option<StagedUpdate>,
@@ -816,6 +826,9 @@ impl Default for Updater {
         Self {
             check_rx: None,
             manual: false,
+            silent: false,
+            modal_open: false,
+            last_check: None,
             offer: None,
             transfer: None,
             ready: None,
@@ -840,12 +853,18 @@ impl Drop for Updater {
 impl Updater {
     pub fn check(&mut self, manual: bool) {
         if self.check_rx.is_some() || self.transfer.is_some() {
+            if manual && self.offer.is_some() {
+                self.modal_open = true;
+                self.closing_at = None;
+            }
             return;
         }
-        if self.offer.is_some() && self.closing_at.is_none() && manual {
+        if self.offer.is_some() && manual {
+            self.modal_open = true;
+            self.closing_at = None;
             return;
         }
-        if self.closing_at.is_some() {
+        if self.closing_at.is_some() && self.ready.is_none() {
             self.offer = None;
             self.closing_at = None;
         }
@@ -853,6 +872,8 @@ impl Updater {
         self.ready = None;
         self.status = tr("Checking for updates…").into();
         self.manual = manual;
+        self.silent = !manual;
+        self.last_check = Some(Instant::now());
         let (tx, rx) = mpsc::channel();
         self.check_rx = Some(rx);
         std::thread::spawn(move || {
@@ -864,13 +885,66 @@ impl Updater {
         });
     }
 
-    /// Called from Settings. Returns true when a check was started.
+    /// Called from Settings. Returns true when a check was started (or an existing offer was opened).
     pub fn check_now(&mut self) -> bool {
+        if self.offer.is_some() {
+            self.modal_open = true;
+            self.closing_at = None;
+            return false;
+        }
         if self.check_rx.is_some() || self.transfer.is_some() {
             return false;
         }
         self.check(true);
         true
+    }
+
+    /// State for the compact top-toolbar update / "Restart to update" pill.
+    pub fn top_pill(&self) -> Option<TopPill> {
+        let release = self.offer.as_ref()?;
+        if self.ready.is_some() {
+            Some(TopPill::Ready { version: release.version.clone() })
+        } else if let Some(t) = &self.transfer {
+            let total = release.size.max(1);
+            let pct = ((t.progress.bytes.load(Ordering::Relaxed) as f32 / total as f32) * 100.)
+                .clamp(0., 100.)
+                .round() as u8;
+            Some(TopPill::Downloading { version: release.version.clone(), pct })
+        } else {
+            Some(TopPill::Available { version: release.version.clone() })
+        }
+    }
+
+    /// Handles a click on the top-toolbar update pill: restarts immediately if ready,
+    /// or opens/starts the update download.
+    pub fn trigger_top_pill(&mut self, ctx: &mut Context) {
+        if self.ready.is_some() {
+            let mut staged = self.ready.take().unwrap();
+            match staged.install() {
+                Ok(()) => {
+                    self.installed = true;
+                    self.restarting = true;
+                    ctx.host_commands
+                        .push(rust_glass::context::HostCommand::Close);
+                }
+                Err(e) => {
+                    drop(staged);
+                    ctx.toast(Some(Icon::Warning), e.as_str());
+                    self.failed = Some(e);
+                    self.status = tr("Couldn’t install the update").into();
+                    self.modal_open = true;
+                    self.opened = ctx.time;
+                    self.closing_at = None;
+                }
+            }
+        } else if self.transfer.is_some() {
+            self.modal_open = true;
+            self.opened = ctx.time;
+            self.closing_at = None;
+        } else if let Some(release) = self.offer.clone() {
+            self.start_download(release);
+        }
+        ctx.request_repaint();
     }
 
     /// Shows an update offer in the lab without asking GitHub.
@@ -883,6 +957,7 @@ impl Updater {
             size,
             sha256: String::new(),
         });
+        self.modal_open = true;
         self.opened = 0.;
         self.closing_at = None;
         self.failed = None;
@@ -894,7 +969,7 @@ impl Updater {
     }
 
     pub fn visible(&self) -> bool {
-        self.offer.is_some() && self.closing_at.is_none()
+        self.modal_open && self.offer.is_some() && self.closing_at.is_none()
     }
 
     pub fn checking(&self) -> bool {
@@ -940,15 +1015,13 @@ impl Updater {
     }
 
     pub fn dismiss(&mut self, now: f64) {
-        if self.offer.is_none() || self.closing_at.is_some() {
+        if !self.modal_open || self.offer.is_none() || self.closing_at.is_some() {
             return;
         }
         if let Some(t) = self.transfer.take() {
             t.progress.cancel.store(true, Ordering::Relaxed);
         }
-        self.ready = None;
         self.failed = None;
-        self.status.clear();
         self.closing_at = Some(now);
     }
 
@@ -971,8 +1044,17 @@ impl Updater {
         self.transfer = Some(Transfer { progress, rx });
     }
 
-    pub fn show(&mut self, ctx: &mut Context, reduce: bool) -> bool {
+    pub fn show(&mut self, ctx: &mut Context, reduce: bool, auto_download: bool) -> bool {
         let now = ctx.time;
+        // Periodically re-check GitHub Releases every 4 hours while the client stays open.
+        if user_data::OWN_NAME.is_none()
+            && self.offer.is_none()
+            && self.check_rx.is_none()
+            && self.transfer.is_none()
+            && self.last_check.is_some_and(|at| at.elapsed() >= Duration::from_secs(4 * 3600))
+        {
+            self.check(false);
+        }
         // Poll the background update check.
         if self.check_rx.is_some() {
             let polled = match self.check_rx.as_ref().unwrap().try_recv() {
@@ -992,11 +1074,20 @@ impl Updater {
                                 "Update available: Kurotify {version}",
                                 &[("version", &release.version)],
                             );
+                            let dl = release.clone();
                             self.offer = Some(release);
                             self.opened = now;
                             self.closing_at = None;
                             self.failed = None;
                             self.ready = None;
+                            if self.silent {
+                                self.modal_open = false;
+                                if auto_download {
+                                    self.start_download(dl);
+                                }
+                            } else {
+                                self.modal_open = true;
+                            }
                         }
                         Ok(Ok(None)) => {
                             self.status = tr("Kurotify is up to date").into();
@@ -1032,6 +1123,15 @@ impl Updater {
                             self.ready = Some(staged);
                             self.failed = None;
                             self.status = tr("Update ready to install").into();
+                            if !self.modal_open {
+                                let ver = self.offer.as_ref().map(|r| r.version.as_str()).unwrap_or("");
+                                let msg = if i18n::current() == Language::Russian {
+                                    format!("Kurotify {ver} загружен — нажмите «Перезапустить» сверху")
+                                } else {
+                                    format!("Kurotify {ver} is ready — click Restart to update")
+                                };
+                                ctx.toast(Some(Icon::Download), msg);
+                            }
                         }
                         Err(e) => {
                             self.failed = Some(e);
@@ -1041,7 +1141,7 @@ impl Updater {
                 }
             }
         }
-        if self.offer.is_none() {
+        if !self.modal_open || self.offer.is_none() {
             return false;
         }
         let open = self.closing_at.is_none();
@@ -1057,11 +1157,9 @@ impl Updater {
             stage::phase(now, self.opened, 0.24)
         };
         if !open && t <= 0.001 {
-            self.offer = None;
+            self.modal_open = false;
             self.closing_at = None;
             self.failed = None;
-            self.ready = None;
-            self.status.clear();
             return false;
         }
         if t < 1. {

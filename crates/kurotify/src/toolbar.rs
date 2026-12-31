@@ -66,11 +66,54 @@ impl Desk {
             ctx.request_repaint_after(Duration::from_millis(if self.extra.eco { 80 } else { 16 }));
         }
         let mut right_edge = friends.left() - gap;
+        // Top-bar auto-update pill ("Restart to update" / download progress / available)
+        let update_pill = self.updater.top_pill();
+        let ru = i18n::current() == Language::Russian;
+        let update_rect = if let Some(ref st) = update_pill {
+            let room = right_edge - (back.right() + gap);
+            let label = match st {
+                updater::TopPill::Ready { .. } => {
+                    if room >= 520. {
+                        if ru { "Перезапустить для обновления" } else { "Restart to update" }.to_owned()
+                    } else if ru {
+                        "Перезапустить".to_owned()
+                    } else {
+                        "Restart".to_owned()
+                    }
+                }
+                updater::TopPill::Downloading { pct, .. } => format!("{pct}%"),
+                updater::TopPill::Available { version } => {
+                    if room >= 460. {
+                        if ru { format!("Обновить v{version}") } else { format!("Update v{version}") }
+                    } else {
+                        format!("v{version}")
+                    }
+                }
+            };
+            let pill_w = (ctx.measure(&label, 12.5, Weight::Semibold).x + 36.).clamp(66., 246.);
+            if room >= pill_w + 180. {
+                let pill_h = 30.;
+                let r = rect(
+                    (right_edge - pill_w).round(),
+                    (a.center().y - pill_h * 0.5).round(),
+                    pill_w,
+                    pill_h,
+                )
+                .snap(ppp);
+                right_edge = r.left() - CLOSE;
+                Some((r, label))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
         let island_w = 72.;
         let island_rect = if island_levels.is_some() && right_edge - (back.right() + gap) >= 240. {
             let pill_h = 28.;
             let r = rect(
-                (friends.left() - island_w - CLOSE).round(),
+                (right_edge - island_w).round(),
                 (a.center().y - pill_h * 0.5).round(),
                 island_w,
                 pill_h,
@@ -140,6 +183,63 @@ impl Desk {
             ui.opacity = shown;
             self.friends_button(ui, friends.shrink(4.))
         });
+        if let (Some(st), Some((pill_rect, label))) = (update_pill, update_rect) {
+            let ready = matches!(st, updater::TopPill::Ready { .. });
+            let tip = match &st {
+                updater::TopPill::Ready { version } => if ru {
+                    format!("Kurotify {version} загружен — нажмите для перезапуска и обновления")
+                } else {
+                    format!("Kurotify {version} is ready — click to restart and update")
+                },
+                updater::TopPill::Downloading { version, pct } => if ru {
+                    format!("Загрузка Kurotify {version}: {pct}%")
+                } else {
+                    format!("Downloading Kurotify {version}: {pct}%")
+                },
+                updater::TopPill::Available { version } => if ru {
+                    format!("Доступно обновление Kurotify {version} — нажмите для загрузки")
+                } else {
+                    format!("Kurotify {version} is available — click to download")
+                },
+            };
+            let mut clicked = false;
+            afloat(ctx, "kuro-update-pill", pill_rect, shown, |ui| {
+                let (r, h) = hit(ui, "kuro-update-btn", pill_rect, &tip);
+                if r.hovered {
+                    tooltip(ui.ctx, r.id, pill_rect, &tip);
+                }
+                let bg = if ready {
+                    Color::hex(0x1db954).lerp(Color::hex(0x28e06a), h * 0.5).fade(0.92)
+                } else {
+                    accent_color().fade(0.24 + 0.16 * h)
+                };
+                let fg = if ready { Color::hex(0x06150c) } else { WHITE };
+                let ic = if ready { Icon::Refresh } else { Icon::Download };
+                {
+                    let mut p = ui.painter();
+                    p.fill(pill_rect, Corner::Capsule, bg);
+                    p.stroke(
+                        pill_rect,
+                        Corner::Capsule,
+                        1.,
+                        if ready { Color::white(0.28) } else { accent_color().fade(0.55) },
+                    );
+                    p.icon(vec2(pill_rect.left() + 15., pill_rect.center().y), 14., ic, fg);
+                }
+                text(
+                    ui,
+                    rect(pill_rect.left() + 26., pill_rect.top(), pill_rect.width() - 34., pill_rect.height()),
+                    &label,
+                    12.5,
+                    Weight::Semibold,
+                    fg,
+                );
+                clicked = r.clicked();
+            });
+            if clicked {
+                self.updater.trigger_top_pill(ctx);
+            }
+        }
         if let (Some(levels), Some(pill_rect)) = (island_levels, island_rect) {
             Panel::new("kuro-dynamic-island", pill_rect)
                 .presence(shown)

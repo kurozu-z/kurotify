@@ -1749,7 +1749,15 @@ impl Desk {
             } else {
                 t.duration_ms
             };
-            p.set(discord::DiscordActivity::for_track(t, by_clock(a.position_ms), by_clock(duration)));
+            let btn = if i18n::current() == Language::Russian {
+                "Найти в Spotify"
+            } else {
+                "Listen on Spotify"
+            };
+            p.set(
+                discord::DiscordActivity::for_track(t, by_clock(a.position_ms), by_clock(duration))
+                    .with_button_label(btn),
+            );
         } else if self.v.last_presence.take().is_some() {
             p.clear()
         }
@@ -2073,7 +2081,12 @@ impl Desk {
             if let Some((_, _, ts)) = data.as_ref() {
                 if let Some(idx) = ts.iter().position(|t| t.uri == self.prefs.last_track_uri) {
                     let position_ms = self.prefs.last_position_ms.min(ts[idx].duration_ms);
-                    let (label, uri, ts) = data.expect("checked above");
+                    let (label, mut uri, ts) = data.expect("checked above");
+                    if matches!(p.as_deref(), Some(Page::Track(_)))
+                        || (self.prefs.last_context_uri.is_empty() && ts.len() <= 1)
+                    {
+                        uri.clear();
+                    }
                     self.player.send(PlayerCommand::Restore {
                         label,
                         uri,
@@ -2488,19 +2501,27 @@ impl Desk {
                     ctx.request_repaint()
                 }
                 Event::KuroTranslations(uri, lang, tag, result) => {
+                    let active_uri = self.audio.now_playing.as_ref().map(|t| t.uri.as_str());
                     match result {
                         Ok(found) => {
-                            self.v.kuro_slt_error = None;
+                            if active_uri == Some(uri.as_str()) {
+                                self.v.kuro_slt_error = None;
+                                self.v.kuro_slt_failed_key = None;
+                            }
                             self.v
                                 .kuro_translations
                                 .insert((uri, lang, tag), Some(Arc::new(found)));
                         }
                         Err(err) => {
-                            self.v.kuro_slt_error = Some(err.clone());
-                            // Remove the in-flight sentinel after keeping a brief error banner
-                            // so changing settings or clicking Translate Now retries cleanly.
-                            self.v.kuro_translations.insert((uri, lang, tag), Some(Arc::new(Vec::new())));
-                            ctx.toast(Some(Icon::Warning), format!("SLT: {err}"));
+                            // Never poison the cache with an empty result: remove the in-flight
+                            // sentinel so switching to another song (or back) always retries.
+                            let key = (uri.clone(), lang, tag);
+                            self.v.kuro_translations.remove(&key);
+                            if active_uri == Some(uri.as_str()) {
+                                self.v.kuro_slt_error = Some(err.clone());
+                                self.v.kuro_slt_failed_key = Some(key);
+                                ctx.toast(Some(Icon::Warning), format!("SLT: {err}"));
+                            }
                         }
                     }
                     ctx.request_repaint()
@@ -2697,6 +2718,11 @@ impl Desk {
             .as_ref()
             .map(|t| t.uri.as_str())
             .unwrap_or_default();
+        if !uri.is_empty() && self.v.kuro_slt_track_uri.as_deref() != Some(uri) {
+            self.v.kuro_slt_track_uri = Some(uri.to_owned());
+            self.v.kuro_slt_error = None;
+            self.v.kuro_slt_failed_key = None;
+        }
         if uri != self.movie.uri {
             self.movie.clear(ctx);
             self.movie.uri = uri.to_owned();

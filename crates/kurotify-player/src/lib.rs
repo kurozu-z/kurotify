@@ -674,7 +674,7 @@ impl QueueModel {
         let len = tracks.len();
         let mut start = start.min(len - 1);
         let is_dj = uri == kurotify_core::dj::URI;
-        let is_single = !is_dj && uri.is_empty() && tracks.len() <= 1;
+        let is_single = !is_dj && (uri.is_empty() || uri.starts_with("spotify:track:")) && tracks.len() <= 1;
         if is_dj {
             if let Some(saved) = self.before_single_repeat.take() {
                 self.repeat = saved;
@@ -729,7 +729,7 @@ impl QueueModel {
     /// so Spotify recommendations continue after the song finishes.
     pub fn is_single_autoplay(&self) -> bool {
         self.before_dj.is_none()
-            && self.context_uri.is_empty()
+            && (self.context_uri.is_empty() || self.context_uri.starts_with("spotify:track:"))
             && !self.context_tracks.is_empty()
             && self.repeat == RepeatMode::Off
     }
@@ -3436,6 +3436,12 @@ mod tests {
 
         // Starting another single track keeps the saved RepeatMode::Context intact.
         q.set_single(track("search_hit_2"));
+        assert_eq!(q.repeat, RepeatMode::Off);
+        assert!(q.is_single_autoplay());
+
+        // Restoring a single track after app restart (with a spotify:track: context URI)
+        // must also suspend RepeatMode::Context and lock Repeat for autoplay.
+        q.set_context("Restored".into(), "spotify:track:restored".into(), vec![track("restored")], 0);
         assert_eq!(q.repeat, RepeatMode::Off);
         assert!(q.is_single_autoplay());
 

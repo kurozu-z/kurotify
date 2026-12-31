@@ -333,8 +333,12 @@ pub const USUAL_BG: [Color; 2] = [Color::hex(0x4a3a82), Color::hex(0x161430)];
 fn over_theme(own: CustomTheme, palette: CustomTheme) -> CustomTheme {
     let theme = THEME.get();
     let all = own.over(theme).over(palette);
-    if spotify() || apple() || own.has_custom_bg() || BACKDROP.get() && theme.has_custom_bg() {
+    if spotify() || apple() {
         return all;
+    }
+    if own.has_custom_bg() || BACKDROP.get() && (theme.has_custom_bg() || palette.has_custom_bg()) {
+        // Keep the theme's own colors pure without bleeding the playing track's cover glow at the top.
+        return all.over(CustomTheme { bg_glow: Some(Color::TRANSPARENT), ..Default::default() });
     }
     if BACKDROP.get() {
         let glow = all.accent.unwrap_or(crate::ui_kit::ACCENT).fade(0.3);
@@ -2080,6 +2084,7 @@ mod tests {
         set_active(CustomTheme { accent: Some(red), ..Default::default() });
         set_backdrop(true, false);
         assert_eq!(active().wallpaper_alpha(), 0.);
+        assert_eq!(active().bg_glow, Some(Color::TRANSPARENT), "custom theme background must not bleed track cover glow");
 
         set_theme(CustomTheme::default(), true);
         assert_eq!(active().text, Some(blue), "nothing jumps");

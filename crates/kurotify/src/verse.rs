@@ -139,6 +139,11 @@ impl Desk {
         if !self.extra.kuro_slt_enabled || l.lines.is_empty() {
             return None;
         }
+        if self.v.kuro_slt_track_uri.as_deref() != Some(uri) {
+            self.v.kuro_slt_track_uri = Some(uri.to_owned());
+            self.v.kuro_slt_error = None;
+            self.v.kuro_slt_failed_key = None;
+        }
         let target = crate::kurotify_slt::resolve_target_lang(
             &self.extra.kuro_slt_target,
             i18n::current() == Language::Russian,
@@ -149,7 +154,11 @@ impl Desk {
         let manual = self.v.kuro_slt_manual_uri.as_deref() == Some(uri);
         if manual {
             self.v.kuro_slt_manual_uri = None;
+            self.v.kuro_slt_error = None;
+            self.v.kuro_slt_failed_key = None;
             self.v.kuro_translations.remove(&key);
+        } else if self.v.kuro_slt_failed_key.as_ref() == Some(&key) {
+            return None;
         } else if let Some(found) = self.v.kuro_translations.get(&key) {
             return found.clone();
         }

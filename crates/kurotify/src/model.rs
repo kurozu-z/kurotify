@@ -919,7 +919,7 @@ pub struct Extras {
     pub kuro_lyrics_fade_sung: bool,
     #[serde(default = "kuro_default_true")]
     pub kuro_romanize_replace: bool,
-    /// 0 = Dynamic (Canvas) animated blurred cover, 1 = Static blurred cover, 2 = Solid color.
+    /// 0 = Dynamic (Canvas) animated blurred cover, 1 = Static blurred cover, 2 = Solid color, 3 = Match theme.
     #[serde(default)]
     pub kuro_lyrics_bg: u8,
     #[serde(default = "kuro_default_one")]
@@ -942,6 +942,8 @@ pub struct Extras {
     pub kuro_bass_boost: f32,
     #[serde(default = "kuro_default_true")]
     pub kuro_true_shuffle: bool,
+    #[serde(default = "kuro_default_true")]
+    pub kuro_auto_update: bool,
     pub eq_enabled: bool,
     #[serde(default = "flat_eq")]
     pub eq_gains: [f32; EQ_BANDS],
@@ -1127,6 +1129,9 @@ pub struct View {
     pub(crate) kuro_translations: HashMap<(String, String, String), Option<Arc<Vec<Option<String>>>>>,
     pub(crate) kuro_slt_error: Option<String>,
     pub(crate) kuro_slt_manual_uri: Option<String>,
+    pub(crate) kuro_slt_track_uri: Option<String>,
+    pub(crate) kuro_slt_failed_key: Option<(String, String, String)>,
+    pub(crate) kuro_slt_custom_model: bool,
     pub(crate) kuro_spicy_tab: usize,
     pub(crate) kuro_release_dates: HashMap<String, Option<(String, Option<String>)>>,
     pub(crate) kuro_track_tags: HashMap<String, Option<Vec<String>>>,

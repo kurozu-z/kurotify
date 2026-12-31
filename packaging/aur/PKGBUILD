@@ -14,7 +14,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         'io.github.kurozu.Kurotify.metainfo.xml')
 sha256sums=('be8eadb2cf87aecf7c590eeabde5114e77e932bef3607e8d340ec4b405572501'
             '5f44e89d92ff1b7f0e0fa33bf05aa61ab36c05d5e9ffd43e3cc86eaaf97efb25'
-            'c998bfe3184ce5d1fe9de4068c03b233bffe641ff38557093744cc098456ab8e')
+            '9c44e53db65086016726987478ea3c267b95e2edda3741e2425d6e87b1197cdd')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"

@@ -379,8 +379,56 @@ impl Desk {
             ui.painter().fill(round, Corner::Capsule, card_color());
             self.me(ui, round.shrink(8.));
             self.friends_button(ui, sub(a, me - 44., 14., 36., 36.));
+            let mut right_limit = edge;
+            if let Some(st) = self.updater.top_pill() {
+                let ru = i18n::current() == Language::Russian;
+                let ready = matches!(st, updater::TopPill::Ready { .. });
+                let lbl = match &st {
+                    updater::TopPill::Ready { .. } => if ru { "Перезапустить" } else { "Restart" }.to_owned(),
+                    updater::TopPill::Downloading { pct, .. } => format!("{pct}%"),
+                    updater::TopPill::Available { version } => format!("v{version}"),
+                };
+                let tip = match &st {
+                    updater::TopPill::Ready { version } => if ru {
+                        format!("Kurotify {version} загружен — нажмите для перезапуска и обновления")
+                    } else {
+                        format!("Kurotify {version} is ready — click to restart and update")
+                    },
+                    updater::TopPill::Downloading { version, pct } => if ru {
+                        format!("Загрузка Kurotify {version}: {pct}%")
+                    } else {
+                        format!("Downloading Kurotify {version}: {pct}%")
+                    },
+                    updater::TopPill::Available { version } => if ru {
+                        format!("Доступно обновление Kurotify {version} — нажмите для загрузки")
+                    } else {
+                        format!("Kurotify {version} is available — click to download")
+                    },
+                };
+                let pw = (ui.ctx.measure(&lbl, 12.5, Weight::Semibold).x + 34.).clamp(64., 170.);
+                let pr = sub(a, me - 44. - 8. - pw, 17., pw, 30.);
+                if pr.left() > x + 56. + field + 12. {
+                    let (r, h) = hit(ui, "sp-update-btn", pr, &tip);
+                    if r.hovered {
+                        tooltip(ui.ctx, r.id, pr, &tip);
+                    }
+                    let bg = if ready {
+                        Color::hex(0x1db954).lerp(Color::hex(0x28e06a), h * 0.5)
+                    } else {
+                        accent_color().fade(0.28 + 0.16 * h)
+                    };
+                    let fg = if ready { Color::hex(0x06150c) } else { WHITE };
+                    ui.painter().fill(pr, Corner::Capsule, bg);
+                    ui.painter().icon(vec2(pr.left() + 14., pr.center().y), 14., if ready { Icon::Refresh } else { Icon::Download }, fg);
+                    text(ui, rect(pr.left() + 25., pr.top(), pr.width() - 32., pr.height()), &lbl, 12.5, Weight::Semibold, fg);
+                    if r.clicked() {
+                        self.updater.trigger_top_pill(ui.ctx);
+                    }
+                    right_limit = (pr.left() - 8.).min(right_limit);
+                }
+            }
             let x = x + 56. + field + 8.;
-            self.top_places(ui, sub(a, x, 8., (edge - x).max(PLACE), PLACE))
+            self.top_places(ui, sub(a, x, 8., (right_limit - x).max(PLACE), PLACE))
         })
     }
     /// Width of the button at `n` with its name.

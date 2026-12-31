@@ -971,11 +971,21 @@ impl Desk {
                                 WHITE,
                             );
                             let bg_labels = if ru {
-                                ["Dynamic (Анимация обложки)", "Размытая обложка (Статика)", "Градиент цвета"]
+                                [
+                                    "Dynamic (Анимация обложки)",
+                                    "Размытая обложка (Статика)",
+                                    "Градиент цвета",
+                                    "Как в теме",
+                                ]
                             } else {
-                                ["Dynamic (Canvas)", "Blurred Cover (Static)", "Solid Color"]
+                                [
+                                    "Dynamic (Canvas)",
+                                    "Blurred Cover (Static)",
+                                    "Solid Color",
+                                    "Match theme",
+                                ]
                             };
-                            let mut bg_idx = (self.extra.kuro_lyrics_bg as usize).min(2);
+                            let mut bg_idx = (self.extra.kuro_lyrics_bg as usize).min(3);
                             if crate::equalizer::picker(
                                 ui,
                                 "sl-bg-mode",
@@ -1230,9 +1240,18 @@ impl Desk {
             &prov_labels,
         ) {
             if let Some(&prov) = SltProvider::ALL.get(p_idx) {
-                self.extra.kuro_slt_provider = prov;
-                self.v.kuro_slt_error = None;
-                self.save();
+                if self.extra.kuro_slt_provider != prov {
+                    self.extra.kuro_slt_provider = prov;
+                    let presets = prov.model_presets();
+                    let cur = self.extra.kuro_slt_model.trim();
+                    if !presets.iter().any(|(id, _)| *id == cur) {
+                        self.extra.kuro_slt_model = prov.default_model().to_owned();
+                    }
+                    self.v.kuro_slt_custom_model = false;
+                    self.v.kuro_slt_error = None;
+                    self.v.kuro_slt_failed_key = None;
+                    self.save();
+                }
             }
         }
         let prov = self.extra.kuro_slt_provider;
@@ -1245,10 +1264,20 @@ impl Desk {
             MUTED,
         );
 
-        // Dynamic API key / Model / Endpoint fields for non-Google providers
+        // Dynamic API key / Model (dropdown + optional custom) / Endpoint fields for non-Google providers
         if prov.shows_api_key() || prov.shows_model() || prov.shows_url() {
+            let presets = prov.model_presets();
+            let cur_model = self.extra.kuro_slt_model.trim();
+            let preset_match = if cur_model.is_empty() {
+                Some(0usize)
+            } else {
+                presets.iter().position(|(id, _)| *id == cur_model)
+            };
+            let show_custom_model = prov.shows_model()
+                && (presets.is_empty() || self.v.kuro_slt_custom_model || preset_match.is_none());
             let rows_cnt = usize::from(prov.shows_api_key())
                 + usize::from(prov.shows_model())
+                + usize::from(show_custom_model && !presets.is_empty())
                 + usize::from(prov.shows_url());
             let cfg_h = 22. + rows_cnt as f32 * 44. + if prov.shows_api_key() { 20. } else { 0. };
             let cfg_card = row(ui, cfg_h);
@@ -1281,6 +1310,7 @@ impl Desk {
                 self.v.editing |= resp.focused;
                 if resp.changed {
                     self.v.kuro_slt_error = None;
+                    self.v.kuro_slt_failed_key = None;
                     self.save();
                 }
                 y += 42.;
@@ -1295,16 +1325,58 @@ impl Desk {
                     Weight::Medium,
                     WHITE,
                 );
-                let hint = prov.default_model();
-                let resp = ui.in_rect("slt-m-model", sub(ci, lbl_w + 8., y, fld_w, 34.), |ui| {
-                    ui.add(TextEdit::new(&mut self.extra.kuro_slt_model).hint(hint).width(fld_w))
-                });
-                self.v.editing |= resp.focused;
-                if resp.changed {
-                    self.v.kuro_slt_error = None;
-                    self.save();
+                if !presets.is_empty() {
+                    let custom_lbl = if ru { "Своя модель..." } else { "Custom model..." };
+                    let mut opts: Vec<&str> = presets.iter().map(|(_, label)| *label).collect();
+                    opts.push(custom_lbl);
+                    let mut m_idx = if show_custom_model {
+                        presets.len()
+                    } else {
+                        preset_match.unwrap_or(0)
+                    };
+                    let pick_key = format!("slt-m-model-{}", prov.id());
+                    if crate::equalizer::picker(
+                        ui,
+                        &pick_key,
+                        sub(ci, lbl_w + 8., y, fld_w, 34.),
+                        &mut m_idx,
+                        &opts,
+                    ) {
+                        if let Some((id, _)) = presets.get(m_idx) {
+                            self.extra.kuro_slt_model = (*id).to_owned();
+                            self.v.kuro_slt_custom_model = false;
+                        } else {
+                            self.v.kuro_slt_custom_model = true;
+                        }
+                        self.v.kuro_slt_error = None;
+                        self.v.kuro_slt_failed_key = None;
+                        self.save();
+                    }
+                    y += 42.;
                 }
-                y += 42.;
+                if show_custom_model {
+                    if !presets.is_empty() {
+                        text(
+                            ui,
+                            sub(ci, 0., y, lbl_w, 34.),
+                            if ru { "ID модели" } else { "Model ID" },
+                            13.,
+                            Weight::Medium,
+                            MUTED,
+                        );
+                    }
+                    let hint = prov.default_model();
+                    let resp = ui.in_rect("slt-m-model", sub(ci, lbl_w + 8., y, fld_w, 34.), |ui| {
+                        ui.add(TextEdit::new(&mut self.extra.kuro_slt_model).hint(hint).width(fld_w))
+                    });
+                    self.v.editing |= resp.focused;
+                    if resp.changed {
+                        self.v.kuro_slt_error = None;
+                        self.v.kuro_slt_failed_key = None;
+                        self.save();
+                    }
+                    y += 42.;
+                }
             }
 
             if prov.shows_url() {
@@ -1323,6 +1395,7 @@ impl Desk {
                 self.v.editing |= resp.focused;
                 if resp.changed {
                     self.v.kuro_slt_error = None;
+                    self.v.kuro_slt_failed_key = None;
                     self.save();
                 }
                 y += 42.;
@@ -1370,6 +1443,7 @@ impl Desk {
             if pill(ui, "slt-m-now", sub(tr_row, 0., 1., w, 34.), &lbl, Some(Icon::Sparkles), true) {
                 self.extra.kuro_slt_enabled = true;
                 self.v.kuro_slt_error = None;
+                self.v.kuro_slt_failed_key = None;
                 let target = crate::kurotify_slt::resolve_target_lang(&self.extra.kuro_slt_target, ru).to_owned();
                 let tag = self.extra.slt_config().cache_tag();
                 self.v.kuro_translations.remove(&(song.uri.clone(), target, tag));
@@ -1682,7 +1756,7 @@ impl Desk {
                 if let Some(v) = s.get("kuro_slt_skip_native").and_then(|x| x.as_bool()) { e.kuro_slt_skip_native = v; }
                 if let Some(v) = s.get("kuro_lyrics_fade_sung").and_then(|x| x.as_bool()) { e.kuro_lyrics_fade_sung = v; }
                 if let Some(v) = s.get("kuro_romanize_replace").and_then(|x| x.as_bool()) { e.kuro_romanize_replace = v; }
-                if let Some(v) = s.get("kuro_lyrics_bg").and_then(|x| x.as_u64()) { e.kuro_lyrics_bg = (v as u8).min(2); }
+                if let Some(v) = s.get("kuro_lyrics_bg").and_then(|x| x.as_u64()) { e.kuro_lyrics_bg = (v as u8).min(3); }
                 if let Some(v) = s.get("kuro_lyrics_scale").and_then(|x| x.as_f64()) { e.kuro_lyrics_scale = (v as f32).clamp(0.5, 1.5); }
                 if let Some(v) = s.get("kuro_lyrics_left").and_then(|x| x.as_bool()) { e.kuro_lyrics_left = v; }
                 if let Some(v) = s.get("kuro_lyrics_cinema").and_then(|x| x.as_bool()) { e.kuro_lyrics_cinema = v; }
@@ -1726,6 +1800,24 @@ impl Desk {
             .picture(ui.ctx, &self.jobs, &song.art, 240., self.extra.artwork);
         let cover_col = self.cover_color(Some((&song.art, song.color)));
         let blurred = self.art.blurred(&song.art);
+        let theme_only = intensity >= 0.99 && self.extra.kuro_lyrics_bg == 3;
+        if theme_only {
+            let theme = css::active();
+            let top = theme
+                .panel
+                .or(theme.surface_bg)
+                .or(theme.bg_top)
+                .unwrap_or(Color::hex(0x1b172c))
+                .fade(0.92 * intensity);
+            let bot = theme
+                .bg_bottom
+                .or(theme.bg_top)
+                .or(theme.panel)
+                .unwrap_or(Color::hex(0x0d0b16))
+                .fade(0.96 * intensity);
+            ui.painter().gradient(area, corner, top, bot, vec2(0.16, 1.0));
+            return;
+        }
         let solid_only = intensity >= 0.99 && self.extra.kuro_lyrics_bg == 2;
 
         if let Some(img) = blurred.filter(|_| !solid_only) {

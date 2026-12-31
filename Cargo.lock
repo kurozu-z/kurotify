@@ -1775,7 +1775,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -1809,7 +1809,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify-audio"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "claxon",
  "cpal",
@@ -1823,7 +1823,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify-cli"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "kurotify-audio",
  "kurotify-core",
@@ -1835,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -1855,7 +1855,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify-player"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "kurotify-audio",
  "kurotify-core",
@@ -1866,7 +1866,7 @@ dependencies = [
 
 [[package]]
 name = "kurotify-proto"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "serde",
  "serde_json",

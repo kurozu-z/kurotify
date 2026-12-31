@@ -1777,9 +1777,17 @@ impl Desk {
                         .unwrap_or(0);
                     if crate::equalizer::picker(ui, "kuro-slt-prov", b, &mut idx, &labels) {
                         if let Some(&prov) = crate::kurotify_slt::SltProvider::ALL.get(idx) {
-                            self.extra.kuro_slt_provider = prov;
-                            self.v.kuro_slt_error = None;
-                            self.save();
+                            if self.extra.kuro_slt_provider != prov {
+                                self.extra.kuro_slt_provider = prov;
+                                let cur = self.extra.kuro_slt_model.trim();
+                                if !prov.model_presets().iter().any(|(id, _)| *id == cur) {
+                                    self.extra.kuro_slt_model = prov.default_model().to_owned();
+                                }
+                                self.v.kuro_slt_custom_model = false;
+                                self.v.kuro_slt_error = None;
+                                self.v.kuro_slt_failed_key = None;
+                                self.save();
+                            }
                         }
                     }
                 }
@@ -2322,10 +2330,12 @@ impl Desk {
             },
         );
         if self.extra.own_presence() {
-            note(
-                ui,
-                tr("Uses the Kurotify Discord application. The GitHub button is visible to other viewers; Discord hides it from your own profile."),
-            );
+            let rpc_note = if i18n::current() == Language::Russian {
+                "Используется официальное приложение Kurotify в Discord с кнопкой «Найти в Spotify» на играющий трек."
+            } else {
+                "Uses the Kurotify Discord application with a direct Spotify link button for the playing track."
+            };
+            note(ui, rpc_note);
         }
         if !searching { group(ui, tr("Storage")); }
         if let Some(a) = self.setting(ui, tr("Cache limit after restart")) {
@@ -2404,6 +2414,15 @@ impl Desk {
             }
             note(ui, tr("For bug reports: this build, your system and how playback does. No account, file or song names."));
             if user_data::OWN_NAME.is_none() {
+                let auto_upd_lbl = if i18n::current() == Language::Russian {
+                    "Автоматически загружать обновления"
+                } else {
+                    "Auto-download updates in background"
+                };
+                if self.setting_switch(ui, auto_upd_lbl, self.extra.kuro_auto_update) {
+                    self.extra.kuro_auto_update ^= true;
+                    self.save();
+                }
                 let u = row(ui, 42.);
                 let checking = self.updater.checking();
                 let spinning = checking && !self.extra.reduce;

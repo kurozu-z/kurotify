@@ -619,7 +619,7 @@ impl Desk {
                 ctx.request_repaint();
             }
         } else {
-            self.updater.show(ctx, self.extra.reduce);
+            self.updater.show(ctx, self.extra.reduce, self.extra.kuro_auto_update);
         }
         self.dj_dismiss(ctx);
         self.drag_preview(ctx);
