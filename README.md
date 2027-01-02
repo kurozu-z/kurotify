@@ -6,12 +6,13 @@
 
 <p align="center">
   <strong>Spotify, native &amp; Liquid Glass.</strong><br>
-  An independent desktop Spotify client written in Rust for Windows, Linux, and macOS.
+  An independent Spotify client written in Rust for Windows, Linux, macOS, and iOS.
 </p>
 
 <p align="center">
   <a href="#download"><strong>Download</strong></a> ·
   <a href="#screenshots">Screenshots</a> ·
+  <a href="#kurotify-for-ios">iOS</a> ·
   <a href="#features">Features</a> ·
   <a href="#discord-rich-presence">Discord RPC</a> ·
   <a href="https://kurozu-z.github.io/kurotify/terms.html">Terms</a> ·
@@ -22,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/kurozu-z/kurotify/releases/latest"><img src="https://img.shields.io/github/v/release/kurozu-z/kurotify?style=flat-square&color=8A63FF&label=release" alt="Latest release"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Built_with-Rust-8A63FF?style=flat-square&logo=rust&logoColor=white" alt="Built with Rust"></a>
-  <a href="#download"><img src="https://img.shields.io/badge/Windows_%C2%B7_Linux_%C2%B7_macOS-24292f?style=flat-square" alt="Windows, Linux, and macOS"></a>
+  <a href="#download"><img src="https://img.shields.io/badge/Windows_%C2%B7_Linux_%C2%B7_macOS_%C2%B7_iOS-24292f?style=flat-square" alt="Windows, Linux, macOS, and iOS"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8A63FF?style=flat-square" alt="MIT license"></a>
 </p>
 
@@ -96,6 +97,31 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
 
 ---
 
+## Kurotify for iOS
+
+Kurotify is also available on **iPhone (iOS 15.0+ — iPhone 6s through 16 Pro Max)** powered by the exact same Rust playback engine (`libkurotify_ios.a`) with a native SwiftUI Liquid Glass interface: Spotify Device Auth sign-in (no Client ID required), **Lossless FLAC**, two-way **Spotify Connect**, **Spicy Lyrics** with translation and romanization, **Queue & AutoMix**, and **BetterEqualizer + Audio Enhancer** (`±12 dB`, live spectrum, Auto-EQ, Bass Boost, and DSP effects).
+
+<p align="center">
+  <img src="docs/screenshots/ios-showcase.png" alt="Kurotify for iOS — Home, Now Playing, Synced Lyrics, and Queue & AutoMix" width="100%">
+</p>
+
+<details>
+<summary><strong>Individual iOS screens</strong> · Home, Player, Lyrics, Queue &amp; Audio Enhancer</summary>
+
+<table>
+  <tr>
+    <td width="20%" align="center"><img src="docs/screenshots/ios-home.png" alt="iOS Home"><br><sub><b>Home</b></sub></td>
+    <td width="20%" align="center"><img src="docs/screenshots/ios-player.png" alt="iOS Player"><br><sub><b>Player</b></sub></td>
+    <td width="20%" align="center"><img src="docs/screenshots/ios-lyrics.png" alt="iOS Lyrics"><br><sub><b>Lyrics</b></sub></td>
+    <td width="20%" align="center"><img src="docs/screenshots/ios-queue.png" alt="iOS Queue"><br><sub><b>Queue</b></sub></td>
+    <td width="20%" align="center"><img src="docs/screenshots/ios-equalizer.png" alt="iOS Audio &amp; EQ"><br><sub><b>Audio &amp; EQ</b></sub></td>
+  </tr>
+</table>
+
+</details>
+
+---
+
 ## Download
 
 <!-- downloads:start -->
@@ -109,6 +135,9 @@ Kurotify is a fast, native Spotify client built in Rust with its own playback en
 
 <p><img src="docs/downloads/linux-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>Linux</strong> · x86_64 / glibc 2.39+<br>
 <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.7/Kurotify-0.2.7-x86_64.AppImage"><strong>AppImage</strong></a> · <a href="LINUX.md">Install guide</a><br><a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.7/kurotify_0.2.7_amd64.deb">Debian / Ubuntu (.deb)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.7/kurotify-0.2.7-1.x86_64.rpm">Fedora (.rpm)</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.7/kurotify-0.2.7-1-x86_64.pkg.tar.zst">Arch / Manjaro</a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/v0.2.7/kurotify-0.2.7-linux-x86_64.tar.gz">tar.gz</a></p>
+
+<p><img src="docs/downloads/ios-mono.svg" width="20" height="20" align="absmiddle" alt=""> &nbsp;<strong>iOS 15.0+</strong> · ARM64 · <a href="https://github.com/kurozu-z/kurotify/releases/tag/ios-v0.9.13">v0.9.13 (Mobile)</a><br>
+<a href="https://github.com/kurozu-z/kurotify/releases/download/ios-v0.9.13/KurotifyMobile-0.9.13-ios-unsigned.ipa"><strong>Unsigned IPA</strong></a> · <a href="https://github.com/kurozu-z/kurotify/releases/download/ios-v0.9.13/SHA256SUMS-ios.txt">SHA-256</a> · <a href="#ios-installation">Sideload guide</a></p>
 
 <details>
 <summary><strong>Quick install commands</strong> · macOS Terminal, Linux distros &amp; Nix</summary>
@@ -193,6 +222,16 @@ Kurotify ships in two Windows builds — choose whichever fits your workflow:
 - **`Kurotify-<version>-windows-x86_64.exe` (Portable):** Zero installation — run directly from any folder. You can always upgrade to the installed version later via **Settings → Install setup version**.
 
 In-app updates verify `SHA256SUMS.txt` automatically and update `Kurotify.exe` in place.
+
+---
+
+## iOS Installation
+
+Kurotify for iOS is distributed as an **unsigned ARM64 `.ipa`** (`iOS 15.0+`, supporting iPhone 6s / SE 1st gen through iPhone 16 Pro Max):
+
+1. Download **`KurotifyMobile-0.9.13-ios-unsigned.ipa`** from the [`ios-v0.9.13`](https://github.com/kurozu-z/kurotify/releases/tag/ios-v0.9.13) release.
+2. Sign and install it with **AltStore**, **SideStore**, **Sideloadly**, **Feather**, **ESign**, or **TrollStore** (no signing needed on TrollStore).
+3. Launch Kurotify and sign in directly to your Spotify account via the built-in Device Authorization flow — no Client ID or API keys required.
 
 ---
 

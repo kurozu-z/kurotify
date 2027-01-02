@@ -26,7 +26,7 @@ function setLanguage(lang) {
     $('.screen img').alt = description;
     $('.shot-caption').textContent = description;
     $('.features .more').href = 'https://github.com/kurozu-z/kurotify/' + local('#readme','blob/main/README_RU.md');
-    document.title = local('Kurotify — Spotify desktop client for Windows, macOS and Linux','Kurotify — клиент Spotify для Windows, macOS и Linux');
+    document.title = local('Kurotify — Spotify client for Windows, macOS, Linux and iOS','Kurotify — клиент Spotify для Windows, macOS, Linux и iOS');
   }
 }
 setLanguage(language());
@@ -154,8 +154,15 @@ function setupGallery() {
 function selectOS() {
   const system = navigator.userAgentData?.platform || navigator.platform;
   const primary = $('#primary');
+  const isIOS = /iPhone|iPod/.test(navigator.userAgent);
   const mobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (/Mac/.test(system) && navigator.maxTouchPoints > 1);
+  if (isIOS && $('#ios-ipa')) {
+    primary.href = $('#ios-ipa').href;
+    primary.querySelector('[data-lang=en]').textContent = 'Download for iOS (IPA)';
+    primary.querySelector('[data-lang=ru]').textContent = 'Скачать для iOS (IPA)';
+    return;
+  }
   const target = mobile ? null : /Win/.test(system) ? 'win' : /Mac/.test(system) ? 'mac' : /Linux/.test(system) ? 'linux' : null;
   if (!target) {
     primary.href = '#download';
@@ -177,7 +184,7 @@ async function updateDownloads() {
     if (!response.ok) return;
     const { tag_name: tag, assets } = await response.json();
     if (!/^v\d+\.\d+\.\d+$/.test(tag)) return;
-    const links = [...document.querySelectorAll('.platforms a')];
+    const links = [...document.querySelectorAll('.platforms a:not([data-mobile-release])')];
     const names = links.map(link => link.href.split('/').pop().replace(/\d+\.\d+\.\d+/, tag.slice(1)));
     const available = new Set(assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
     const releases = 'https://github.com/kurozu-z/kurotify/releases/';
